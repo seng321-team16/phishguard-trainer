@@ -10,6 +10,7 @@ export interface CreateUserInput {
 }
 
 export interface UserRepository {
+  findById(id: string): Promise<User | null>;
   findByUsername(username: string): Promise<User | null>;
   findByEmail(email: string): Promise<User | null>;
   create(input: CreateUserInput): Promise<User>;
@@ -30,6 +31,10 @@ export function normalizeEmail(email: string): string {
  */
 export function createUserRepository(prisma: Pick<PrismaClient, 'user'>): UserRepository {
   return {
+    findById(id) {
+      return prisma.user.findUnique({ where: { id } });
+    },
+
     findByUsername(username) {
       return prisma.user.findUnique({ where: { username } });
     },

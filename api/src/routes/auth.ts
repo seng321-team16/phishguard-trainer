@@ -14,6 +14,10 @@ export function createAuthRouter(authService: AuthService): Router {
     '/auth/register',
     asyncHandler((req, res) => controller.register(req, res)),
   );
+  router.post(
+    '/auth/login',
+    asyncHandler((req, res) => controller.login(req, res)),
+  );
 
   return router;
 }
@@ -30,6 +34,11 @@ function getDefaultService(): AuthService {
   return defaultService;
 }
 
-export const authRouter = createAuthRouter({
+/** The service of the running API, shared by the routers that need it (`me.ts`). */
+export const defaultAuthService: AuthService = {
   register: (input) => getDefaultService().register(input),
-});
+  login: (input) => getDefaultService().login(input),
+  getProfile: (userId) => getDefaultService().getProfile(userId),
+};
+
+export const authRouter = createAuthRouter(defaultAuthService);

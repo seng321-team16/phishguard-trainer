@@ -28,7 +28,8 @@ function storedUser(overrides: Partial<User> = {}): User {
 const findByUsername = vi.fn<UserRepository['findByUsername']>();
 const findByEmail = vi.fn<UserRepository['findByEmail']>();
 const create = vi.fn<UserRepository['create']>();
-const users: UserRepository = { findByUsername, findByEmail, create };
+const findById = vi.fn<UserRepository['findById']>();
+const users: UserRepository = { findById, findByUsername, findByEmail, create };
 
 /** Like the database: stores what it is given and returns the new row. */
 function createEchoesInput(): void {
