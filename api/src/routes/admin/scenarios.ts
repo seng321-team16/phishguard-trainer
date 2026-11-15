@@ -2,6 +2,7 @@ import { PrismaClient } from '@prisma/client';
 import { Router } from 'express';
 import { UnauthorizedError } from '../../errors/index.js';
 import { requireRole } from '../../middleware/requireRole.js';
+import { createAuditEventRepository } from '../../repositories/auditEventRepository.js';
 import { createScenarioRepository } from '../../repositories/scenarioRepository.js';
 import {
   createScenarioService,
@@ -76,7 +77,10 @@ export function createAdminScenariosRouter(scenarioService: ScenarioService): Ro
   router.put(
     '/admin/scenarios/:scenarioId',
     asyncHandler(async (req, res) => {
+      if (!req.user) throw new UnauthorizedError();
+      // The actor of the audit event is the admin of the verified token.
       const scenario = await scenarioService.updateScenario(
+        req.user.id,
         String(req.params.scenarioId),
         req.body as ScenarioInputDto,
       );
@@ -88,7 +92,8 @@ export function createAdminScenariosRouter(scenarioService: ScenarioService): Ro
   router.delete(
     '/admin/scenarios/:scenarioId',
     asyncHandler(async (req, res) => {
-      await scenarioService.deleteScenario(String(req.params.scenarioId));
+      if (!req.user) throw new UnauthorizedError();
+      await scenarioService.deleteScenario(req.user.id, String(req.params.scenarioId));
       res.status(204).end();
     }),
   );
@@ -103,9 +108,22 @@ let defaultService: ScenarioService | undefined;
  * the routes opens no database connection.
  */
 function getDefaultService(): ScenarioService {
-  defaultService ??= createScenarioService({
-    scenarios: createScenarioRepository(new PrismaClient()),
-  });
+  if (defaultService === undefined) {
+    const prisma = new PrismaClient();
+    defaultService = createScenarioService({
+      scenarios: createScenarioRepository(prisma),
+      auditEvents: createAuditEventRepository(prisma),
+      // An interactive transaction: the repositories handed to the service write through the
+      // transaction client, so the scenario change and its audit event commit together (D-06).
+      transaction: (work) =>
+        prisma.$transaction((tx) =>
+          work({
+            scenarios: createScenarioRepository(tx),
+            auditEvents: createAuditEventRepository(tx),
+          }),
+        ),
+    });
+  }
   return defaultService;
 }
 
@@ -114,8 +132,9 @@ export const defaultScenarioService: ScenarioService = {
   listScenarios: (page) => getDefaultService().listScenarios(page),
   createScenario: (adminId, input) => getDefaultService().createScenario(adminId, input),
   getScenario: (scenarioId) => getDefaultService().getScenario(scenarioId),
-  updateScenario: (scenarioId, input) => getDefaultService().updateScenario(scenarioId, input),
-  deleteScenario: (scenarioId) => getDefaultService().deleteScenario(scenarioId),
+  updateScenario: (adminId, scenarioId, input) =>
+    getDefaultService().updateScenario(adminId, scenarioId, input),
+  deleteScenario: (adminId, scenarioId) => getDefaultService().deleteScenario(adminId, scenarioId),
 };
 
 export const adminScenariosRouter = createAdminScenariosRouter(defaultScenarioService);

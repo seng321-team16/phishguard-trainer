@@ -1,10 +1,13 @@
-import type { Scenario } from '@prisma/client';
 import { Router } from 'express';
 import request from 'supertest';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  createScenarioStore,
+  scenarioId,
+  type ScenarioStore,
+} from '../../../test/helpers/scenarioStore.js';
 import { createApp } from '../../app.js';
 import { createRequireAuth } from '../../middleware/requireAuth.js';
-import type { ScenarioData, ScenarioRepository } from '../../repositories/scenarioRepository.js';
 import { createScenarioService } from '../../services/scenarioService.js';
 import { createTokenService } from '../../services/tokenService.js';
 import { createAdminRouter } from '../admin.js';
@@ -12,84 +15,38 @@ import { createAdminScenariosRouter } from './scenarios.js';
 
 const LEARNER_ID = '3f2b8c1e-6d4a-4b7e-9c1f-2a5d8e7b6c4d';
 const ADMIN_ID = 'd2b7f4c1-9a3e-4c5d-a1f8-6b0e2c7d4a19';
+const OTHER_ADMIN_ID = '7c1d2e3f-4a5b-4c6d-8e7f-9a0b1c2d3e4f';
 const UNKNOWN_ID = '99999999-0000-4000-8000-000000000000';
 const NOW = new Date('2026-11-15T12:00:00.000Z');
-
-const scenarioId = (n: number) => `10000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
+/** The time the store writes to `updatedAt` on an update. */
+const UPDATED_AT = new Date('2026-11-15T11:30:00.000Z');
 
 const tokens = createTokenService({ secret: 'unit-test-secret-not-used-anywhere-else' });
 const learnerToken = tokens.issue({ id: LEARNER_ID, role: 'learner' }).accessToken;
 const adminToken = tokens.issue({ id: ADMIN_ID, role: 'admin' }).accessToken;
+const otherAdminToken = tokens.issue({ id: OTHER_ADMIN_ID, role: 'admin' }).accessToken;
 
-// The "table" behind a fake repository with the rules of the real one (deleted rows are
-// invisible, the list is oldest first, a delete only sets `deletedAt`).
-let rows: Scenario[] = [];
+// The "tables" behind fake repositories with the rules of the real ones; a new store per test.
+let store: ScenarioStore = createScenarioStore(UPDATED_AT);
 
-function toColumns(data: ScenarioData) {
-  return {
-    subject: data.subject,
-    senderName: data.senderName,
-    senderAddress: data.senderAddress,
-    replyTo: data.replyTo ?? null,
-    body: data.body,
-    displayedLinks: data.displayedLinks ?? [],
-    isPhishing: data.isPhishing,
-    indicators: data.indicators ?? [],
-    difficulty: data.difficulty,
-    explanation: data.explanation,
-  };
-}
-
-const visible = () => rows.filter((row) => row.deletedAt === null);
-
-const scenarios: Pick<
-  ScenarioRepository,
-  'list' | 'findById' | 'create' | 'update' | 'softDelete'
-> = {
-  list({ limit, offset }) {
-    const all = visible();
-    return Promise.resolve({ items: all.slice(offset, offset + limit), total: all.length });
-  },
-  findById(id) {
-    return Promise.resolve(visible().find((row) => row.id === id) ?? null);
-  },
-  create(data, createdById) {
-    const n = rows.length + 1;
-    const createdAt = new Date(Date.UTC(2026, 10, 15, 9, n));
-    const row: Scenario = {
-      id: scenarioId(n),
-      ...toColumns(data),
-      createdById,
-      createdAt,
-      updatedAt: createdAt,
-      deletedAt: null,
-    };
-    rows.push(row);
-    return Promise.resolve(row);
-  },
-  update(id, data) {
-    const index = rows.findIndex((row) => row.id === id);
-    const current = rows[index];
-    if (current === undefined) return Promise.reject(new Error('no such row'));
-    const row: Scenario = { ...current, ...toColumns(data), updatedAt: NOW };
-    rows[index] = row;
-    return Promise.resolve(row);
-  },
-  softDelete(id, now) {
-    const index = rows.findIndex((row) => row.id === id && row.deletedAt === null);
-    const current = rows[index];
-    if (current === undefined) return Promise.resolve(false);
-    rows[index] = { ...current, deletedAt: now };
-    return Promise.resolve(true);
-  },
-};
+const serviceOnStore = () =>
+  createScenarioService({
+    // Looked up on every call, so the service always works on the store of the running test.
+    scenarios: {
+      list: (page) => store.scenarios.list(page),
+      findById: (id) => store.scenarios.findById(id),
+    },
+    auditEvents: { findLastActorIds: (ids) => store.auditEvents.findLastActorIds(ids) },
+    transaction: (work) => store.transaction(work),
+    now: () => NOW,
+  });
 
 // The real routes and service behind the real contract validator, requests and responses:
 // a response that does not match api/openapi.yaml fails the test with a 500.
 const logger = { error: vi.fn() };
 const router = Router();
 router.use(createAdminRouter(createRequireAuth(tokens)));
-router.use(createAdminScenariosRouter(createScenarioService({ scenarios, now: () => NOW })));
+router.use(createAdminScenariosRouter(serviceOnStore()));
 const app = createApp({ router, logger, validateResponses: true });
 
 const fullInput = {
@@ -132,6 +89,12 @@ interface ScenarioBody {
   id: string;
   subject: string;
 }
+interface AuditedBody extends ScenarioBody {
+  createdAt: string;
+  createdBy: string;
+  updatedAt: string;
+  updatedBy: string;
+}
 interface ListBody {
   items: ScenarioBody[];
   total: number;
@@ -143,7 +106,7 @@ interface ProblemBody {
 }
 
 beforeEach(() => {
-  rows = [];
+  store = createScenarioStore(UPDATED_AT);
   logger.error.mockClear();
 });
 
@@ -157,8 +120,10 @@ describe('POST /api/v1/admin/scenarios (adminCreateScenario)', () => {
       id: scenarioId(1),
       createdAt: '2026-11-15T09:01:00.000Z',
       createdBy: ADMIN_ID,
+      updatedAt: '2026-11-15T09:01:00.000Z',
+      updatedBy: ADMIN_ID,
     });
-    expect(rows).toHaveLength(1);
+    expect(store.rows).toHaveLength(1);
   });
 
   it('accepts a scenario with only the required fields', async () => {
@@ -172,6 +137,8 @@ describe('POST /api/v1/admin/scenarios (adminCreateScenario)', () => {
       id: scenarioId(1),
       createdAt: '2026-11-15T09:01:00.000Z',
       createdBy: ADMIN_ID,
+      updatedAt: '2026-11-15T09:01:00.000Z',
+      updatedBy: ADMIN_ID,
     });
   });
 
@@ -193,7 +160,7 @@ describe('POST /api/v1/admin/scenarios (adminCreateScenario)', () => {
     expect(response.status).toBe(400);
     expect(response.headers['content-type']).toMatch(/application\/problem\+json/);
     expect(problem.errors?.length).toBeGreaterThan(0);
-    expect(rows).toHaveLength(0);
+    expect(store.rows).toHaveLength(0);
   });
 });
 
@@ -221,6 +188,8 @@ describe('GET /api/v1/admin/scenarios (adminListScenarios)', () => {
       id: scenarioId(1),
       createdAt: '2026-11-15T09:01:00.000Z',
       createdBy: ADMIN_ID,
+      updatedAt: '2026-11-15T09:01:00.000Z',
+      updatedBy: ADMIN_ID,
     });
   });
 
@@ -271,7 +240,7 @@ describe('PUT /api/v1/admin/scenarios/{scenarioId} (adminUpdateScenario)', () =>
   it('answers 200 with the new state (AC-14.3)', async () => {
     const created = (await create(fullInput)).body as ScenarioBody;
 
-    const response = await update(created.id, minimalInput);
+    const response = await update(created.id, minimalInput, otherAdminToken);
 
     expect(response.status).toBe(200);
     expect(response.body).toEqual({
@@ -281,6 +250,8 @@ describe('PUT /api/v1/admin/scenarios/{scenarioId} (adminUpdateScenario)', () =>
       id: created.id,
       createdAt: '2026-11-15T09:01:00.000Z',
       createdBy: ADMIN_ID,
+      updatedAt: UPDATED_AT.toISOString(),
+      updatedBy: OTHER_ADMIN_ID,
     });
     expect((await get(created.id)).body).toEqual(response.body);
   });
@@ -289,7 +260,7 @@ describe('PUT /api/v1/admin/scenarios/{scenarioId} (adminUpdateScenario)', () =>
     const response = await update(UNKNOWN_ID, fullInput);
 
     expect(response.status).toBe(404);
-    expect(rows).toHaveLength(0);
+    expect(store.rows).toHaveLength(0);
   });
 
   it('answers 400 for invalid data and keeps the stored scenario (AC-14.5)', async () => {
@@ -311,8 +282,8 @@ describe('DELETE /api/v1/admin/scenarios/{scenarioId} (adminDeleteScenario)', ()
     expect(response.status).toBe(204);
     expect(response.text).toBe('');
     // The row is kept for old sessions; it only carries the deletion time.
-    expect(rows).toHaveLength(1);
-    expect(rows[0]?.deletedAt).toEqual(NOW);
+    expect(store.rows).toHaveLength(1);
+    expect(store.rows[0]?.deletedAt).toEqual(NOW);
   });
 
   it('hides a deleted scenario from every admin operation', async () => {
@@ -327,6 +298,100 @@ describe('DELETE /api/v1/admin/scenarios/{scenarioId} (adminDeleteScenario)', ()
 
   it('answers 404 for an unknown scenario (AC-14.4)', async () => {
     expect((await remove(UNKNOWN_ID)).status).toBe(404);
+  });
+});
+
+describe('audit events of the admin writes (FR-57, D-06)', () => {
+  it('each successful write produces exactly one event, with the admin of the token as actor (AC-14.6)', async () => {
+    const created = (await create(fullInput)).body as ScenarioBody;
+    expect(store.events).toHaveLength(1);
+
+    await update(created.id, { ...fullInput, subject: 'A new subject' }, otherAdminToken);
+    expect(store.events).toHaveLength(2);
+
+    await remove(created.id);
+    expect(store.events).toHaveLength(3);
+
+    expect(
+      store.events.map(({ actorId, scenarioId: subject, action, changedFields }) => ({
+        actorId,
+        scenarioId: subject,
+        action,
+        changedFields,
+      })),
+    ).toEqual([
+      {
+        actorId: ADMIN_ID,
+        scenarioId: created.id,
+        action: 'create',
+        changedFields: Object.keys(fullInput),
+      },
+      {
+        actorId: OTHER_ADMIN_ID,
+        scenarioId: created.id,
+        action: 'update',
+        changedFields: ['subject'],
+      },
+      { actorId: ADMIN_ID, scenarioId: created.id, action: 'delete', changedFields: [] },
+    ]);
+  });
+
+  it('the read operations produce no event', async () => {
+    const created = (await create(fullInput)).body as ScenarioBody;
+
+    await list();
+    await get(created.id);
+
+    expect(store.events).toHaveLength(1);
+  });
+
+  it('a rejected request writes no event: 400, 401, 403 and 404 (AC-14.7)', async () => {
+    const created = (await create(fullInput)).body as ScenarioBody;
+
+    const statuses = [
+      (await create({ ...minimalInput, subject: '' })).status,
+      (await update(created.id, { ...fullInput, body: '' })).status,
+      (await request(app).post(BASE).send(minimalInput)).status,
+      (await create(minimalInput, learnerToken)).status,
+      (await update(created.id, minimalInput, learnerToken)).status,
+      (await remove(created.id, learnerToken)).status,
+      (await update(UNKNOWN_ID, fullInput)).status,
+      (await remove(UNKNOWN_ID)).status,
+    ];
+
+    expect(statuses).toEqual([400, 400, 401, 403, 403, 403, 404, 404]);
+    expect(store.events).toHaveLength(1);
+  });
+
+  it('shows the last admin and time of change in updatedBy and updatedAt', async () => {
+    const created = (await create(fullInput)).body as AuditedBody;
+    expect(created).toMatchObject({ updatedBy: ADMIN_ID, updatedAt: created.createdAt });
+
+    await update(created.id, minimalInput, otherAdminToken);
+
+    const read = (await get(created.id)).body as AuditedBody;
+    const listed = ((await list()).body as { items: AuditedBody[] }).items[0];
+    expect(read).toMatchObject({
+      createdBy: ADMIN_ID,
+      createdAt: created.createdAt,
+      updatedBy: OTHER_ADMIN_ID,
+      updatedAt: UPDATED_AT.toISOString(),
+    });
+    expect(listed).toEqual(read);
+  });
+
+  it('answers 500 problem+json and stores nothing when the audit event cannot be written', async () => {
+    store.failAuditWith(new Error('audit write failed'));
+
+    const response = await create(fullInput);
+
+    expect(response.status).toBe(500);
+    expect(response.headers['content-type']).toMatch(/application\/problem\+json/);
+    expect(JSON.stringify(response.body)).not.toContain('audit write failed');
+    expect(store.rows).toHaveLength(0);
+    expect(store.events).toHaveLength(0);
+    // The failure above is logged on purpose; keep it away from the contract check below.
+    logger.error.mockClear();
   });
 });
 
@@ -346,8 +411,8 @@ describe('access control', () => {
     expect(JSON.stringify(responses.map((response) => response.body as unknown))).not.toContain(
       fullInput.explanation,
     );
-    expect(rows).toHaveLength(1);
-    expect(rows[0]).toMatchObject({ subject: fullInput.subject, deletedAt: null });
+    expect(store.rows).toHaveLength(1);
+    expect(store.rows[0]).toMatchObject({ subject: fullInput.subject, deletedAt: null });
   });
 
   it('answers 401 without a token', async () => {
@@ -359,7 +424,7 @@ describe('access control', () => {
 
   it('fails closed when mounted without the authentication in front', async () => {
     const alone = Router();
-    alone.use(createAdminScenariosRouter(createScenarioService({ scenarios })));
+    alone.use(createAdminScenariosRouter(serviceOnStore()));
     const unguarded = createApp({ router: alone, logger, validateResponses: true });
 
     const response = await request(unguarded).get(BASE).set(auth(adminToken));

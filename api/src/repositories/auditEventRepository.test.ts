@@ -87,8 +87,32 @@ describe('auditEventRepository.listByScenario', () => {
   });
 });
 
+describe('auditEventRepository.findLastActorIds', () => {
+  const otherScenarioId = '1b2c3d4e-5f6a-4b7c-8d9e-0f1a2b3c4d5e';
+
+  it('asks for the newest event of each scenario and maps scenario to actor', async () => {
+    findMany.mockResolvedValue([{ scenarioId, actorId: adminId }]);
+
+    const actors = await repository.findLastActorIds([scenarioId, otherScenarioId]);
+
+    expect([...actors]).toEqual([[scenarioId, adminId]]);
+    // A scenario without an event is simply missing.
+    expect(actors.has(otherScenarioId)).toBe(false);
+    expect(findMany).toHaveBeenCalledExactlyOnceWith({
+      where: { scenarioId: { in: [scenarioId, otherScenarioId] } },
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+      distinct: ['scenarioId'],
+      select: { scenarioId: true, actorId: true },
+    });
+  });
+});
+
 describe('auditEventRepository', () => {
   it('offers no way to change or delete an event', () => {
-    expect(Object.keys(repository).sort()).toEqual(['create', 'listByScenario']);
+    expect(Object.keys(repository).sort()).toEqual([
+      'create',
+      'findLastActorIds',
+      'listByScenario',
+    ]);
   });
 });
