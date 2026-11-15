@@ -1,13 +1,27 @@
 import { PrismaClient } from '@prisma/client';
-import { Router } from 'express';
+import { Router, type RequestHandler } from 'express';
 import { createAuthController } from '../controllers/authController.js';
+import { createLoginRateLimit } from '../middleware/loginRateLimit.js';
 import { createUserRepository } from '../repositories/userRepository.js';
 import { createAuthService, type AuthService } from '../services/authService.js';
 import { asyncHandler } from '../utils/async-handler.js';
 
+export interface AuthRouterOptions {
+  /**
+   * Limiter in front of the login controller. Default: the limit of
+   * `LOGIN_RATE_LIMIT_PER_MINUTE` in a 60-second window (D-02). Every router
+   * has its own counters.
+   */
+  loginRateLimit?: RequestHandler;
+}
+
 /** The auth routes on top of the given service. Tests pass a service with a fake repository. */
-export function createAuthRouter(authService: AuthService): Router {
+export function createAuthRouter(
+  authService: AuthService,
+  options: AuthRouterOptions = {},
+): Router {
   const controller = createAuthController(authService);
+  const loginRateLimit = options.loginRateLimit ?? createLoginRateLimit();
   const router = Router();
 
   router.post(
@@ -16,6 +30,8 @@ export function createAuthRouter(authService: AuthService): Router {
   );
   router.post(
     '/auth/login',
+    // Before the controller: a limited key never reaches the password check.
+    loginRateLimit,
     asyncHandler((req, res) => controller.login(req, res)),
   );
 

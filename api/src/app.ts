@@ -29,6 +29,11 @@ export function createApp(options: AppOptions = {}): Express {
   const app = express();
 
   app.disable('x-powered-by');
+  // The API runs behind exactly one proxy (nginx in the web container), which
+  // sets X-Forwarded-For. Trusting that one hop makes `req.ip` the address of
+  // the client; without it the login rate limit would see the web container
+  // for everyone (C4, AR-6). Never `true`: that would trust a forged header.
+  app.set('trust proxy', 1);
   app.use(helmet());
   app.use(
     cors({
