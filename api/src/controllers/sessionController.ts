@@ -10,6 +10,7 @@ import type {
 export interface SessionController {
   startSession(req: Request, res: Response<Schemas['Session']>): Promise<void>;
   submitAnswer(req: Request, res: Response<Schemas['AnswerFeedback']>): Promise<void>;
+  completeSession(req: Request, res: Response<Schemas['SessionResult']>): Promise<void>;
 }
 
 export function createSessionController(trainingService: TrainingService): SessionController {
@@ -46,6 +47,18 @@ export function createSessionController(trainingService: TrainingService): Sessi
         },
       );
       res.status(200).json(feedback);
+    },
+
+    /** POST /sessions/{sessionId}/complete – finish and score (operationId `completeSession`). */
+    async completeSession(req, res) {
+      if (!req.user) throw new UnauthorizedError();
+      // No request body: the result is calculated from the stored answers only. The contract
+      // validator has already checked that the path parameter is a UUID.
+      const result = await trainingService.completeSession(
+        req.user.id,
+        String(req.params.sessionId),
+      );
+      res.status(200).json(result);
     },
   };
 }

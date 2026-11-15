@@ -33,6 +33,13 @@ export function createSessionsRouter(
     asyncHandler((req, res) => controller.submitAnswer(req, res)),
   );
 
+  // As above: the service lets only the owner complete the session (AC-11.5).
+  router.post(
+    '/sessions/:sessionId/complete',
+    requireAuth,
+    asyncHandler((req, res) => controller.completeSession(req, res)),
+  );
+
   return router;
 }
 
@@ -58,6 +65,7 @@ export const defaultTrainingService: TrainingService = {
   startSession: (userId, input) => getDefaultService().startSession(userId, input),
   submitAnswer: (userId, sessionId, input) =>
     getDefaultService().submitAnswer(userId, sessionId, input),
+  completeSession: (userId, sessionId) => getDefaultService().completeSession(userId, sessionId),
 };
 
 export const sessionsRouter = createSessionsRouter(defaultTrainingService);

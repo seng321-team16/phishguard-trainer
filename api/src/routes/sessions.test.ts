@@ -20,6 +20,7 @@ const LEARNER_ID = '3f2b8c1e-6d4a-4b7e-9c1f-2a5d8e7b6c4d';
 const ADMIN_ID = 'd2b7f4c1-9a3e-4c5d-a1f8-6b0e2c7d4a19';
 const SESSION_ID = '0b9f6c1e-52a7-4c3d-8e1f-7a6b5c4d3e2f';
 const STARTED_AT = new Date('2026-11-15T10:00:00.000Z');
+const COMPLETED_AT = new Date('2026-11-15T10:12:30.000Z');
 const DIFFICULTIES: Difficulty[] = ['easy', 'medium', 'hard'];
 
 /** A library like the seed data: 30 scenarios, 10 of each difficulty, answer key included. */
@@ -52,6 +53,7 @@ const listSelectableIds = vi.fn<ScenarioRepository['listSelectableIds']>();
 const createSession = vi.fn<SessionRepository['createSession']>();
 const findSessionWithItems = vi.fn<SessionRepository['findSessionWithItems']>();
 const saveAnswer = vi.fn<SessionRepository['saveAnswer']>();
+const markCompleted = vi.fn<SessionRepository['markCompleted']>();
 /** The sessions the fake repository holds, by id. */
 const stored = new Map<string, SessionWithItems>();
 
@@ -63,7 +65,8 @@ const adminToken = tokens.issue({ id: ADMIN_ID, role: 'admin' }).accessToken;
 function buildApp(seed = 2026) {
   const service = createTrainingService({
     selector: createScenarioSelector({ listSelectableIds }, createSeededRandom(seed)),
-    sessions: { createSession, findSessionWithItems, saveAnswer },
+    sessions: { createSession, findSessionWithItems, saveAnswer, markCompleted },
+    now: () => COMPLETED_AT,
   });
   const router = Router();
   router.use(createSessionsRouter(service, createRequireAuth(tokens)));
@@ -124,6 +127,16 @@ beforeEach(() => {
     };
     if (session.status === 'created') session.status = 'in_progress';
     return item.answer;
+  });
+  // Like the real repository: a guarded update that changes a session once.
+  markCompleted.mockReset().mockImplementation(async (sessionId, correctCount, score, now) => {
+    const session = stored.get(sessionId);
+    if (!session || session.status === 'completed') return false;
+    session.status = 'completed';
+    session.correctCount = correctCount;
+    session.score = score;
+    session.completedAt = now;
+    return true;
   });
 });
 
@@ -593,7 +606,253 @@ describe('POST /api/v1/sessions/{sessionId}/answers', () => {
   });
 });
 
+describe('POST /api/v1/sessions/{sessionId}/complete', () => {
+  const UNKNOWN_SESSION_ID = '9c8b7a6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d';
+  const PROBLEM = /application\/problem\+json/;
+  const INSTANCE = `/api/v1/sessions/${SESSION_ID}/complete`;
+
+  function post(path: string, token: string | null, body?: object) {
+    const pending = request(app).post(path);
+    if (token !== null) void pending.set('Authorization', `Bearer ${token}`);
+    return body === undefined ? pending : pending.send(body);
+  }
+
+  function complete(token: string | null = learnerToken, sessionId: string = SESSION_ID) {
+    return post(`/api/v1/sessions/${sessionId}/complete`, token);
+  }
+
+  /**
+   * Starts a session of `count` scenarios for the learner and answers the first `answered` of
+   * them through the API; the first `correct` answers are right, the others wrong.
+   */
+  async function sessionWithAnswers(
+    count: number,
+    answered: number,
+    correct: number,
+  ): Promise<SessionWithItems> {
+    const response = await start({ scenarioCount: count });
+    expect(response.status).toBe(201);
+    const session = stored.get(SESSION_ID);
+    if (!session) throw new Error('The session was not stored');
+    for (const [index, item] of session.items.slice(0, answered).entries()) {
+      const right = item.scenario.isPhishing ? 'phishing' : 'legitimate';
+      const wrong = item.scenario.isPhishing ? 'legitimate' : 'phishing';
+      const feedback = await post(`/api/v1/sessions/${SESSION_ID}/answers`, learnerToken, {
+        scenarioId: item.scenarioId,
+        verdict: index < correct ? right : wrong,
+      });
+      expect(feedback.status).toBe(200);
+    }
+    return session;
+  }
+
+  it('AC-11.1 answers 200 with the result and stores it', async () => {
+    const session = await sessionWithAnswers(3, 3, 2);
+
+    const response = await complete();
+
+    expect(response.status).toBe(200);
+    expect(response.headers['content-type']).toMatch(/application\/json/);
+    expect(response.body).toEqual({
+      sessionId: SESSION_ID,
+      completedAt: '2026-11-15T10:12:30.000Z',
+      totalScenarios: 3,
+      correctCount: 2,
+      score: 67,
+    });
+    expect(markCompleted).toHaveBeenCalledExactlyOnceWith(SESSION_ID, 2, 67, COMPLETED_AT);
+    expect(session).toMatchObject({
+      status: 'completed',
+      correctCount: 2,
+      score: 67,
+      completedAt: COMPLETED_AT,
+    });
+  });
+
+  it.each([
+    [0, 3, 0],
+    [1, 3, 33],
+    [2, 3, 67],
+    [3, 3, 100],
+    [1, 8, 13],
+    [7, 8, 88],
+    [10, 10, 100],
+  ])('AC-11.2 scores %i correct of %i as %i', async (correct, total, score) => {
+    await sessionWithAnswers(total, total, correct);
+
+    const response = await complete();
+
+    expect(response.status).toBe(200);
+    expect(response.body).toMatchObject({ totalScenarios: total, correctCount: correct, score });
+  });
+
+  it('AC-11.3 answers 409 while scenarios are unanswered; the session stays open', async () => {
+    const session = await sessionWithAnswers(3, 2, 2);
+
+    const response = await complete();
+
+    expect(response.status).toBe(409);
+    expect(response.headers['content-type']).toMatch(PROBLEM);
+    expect(response.body).toEqual({
+      type: 'about:blank',
+      title: 'Conflict',
+      status: 409,
+      detail: 'This session cannot be completed because unanswered scenarios remain',
+      instance: INSTANCE,
+    });
+    expect(markCompleted).not.toHaveBeenCalled();
+    expect(session).toMatchObject({
+      status: 'in_progress',
+      correctCount: null,
+      score: null,
+      completedAt: null,
+    });
+  });
+
+  it('AC-11.3 answers 409 for a session in which nothing is answered yet', async () => {
+    const session = await sessionWithAnswers(3, 0, 0);
+
+    const response = await complete();
+
+    expect(response.status).toBe(409);
+    expect(response.body).toMatchObject({
+      detail: 'This session cannot be completed because unanswered scenarios remain',
+    });
+    expect(markCompleted).not.toHaveBeenCalled();
+    expect(session.status).toBe('created');
+  });
+
+  it('AC-11.3 completes the session later, once the rest is answered', async () => {
+    const session = await sessionWithAnswers(3, 2, 2);
+    expect((await complete()).status).toBe(409);
+    const last = session.items[2];
+    await post(`/api/v1/sessions/${SESSION_ID}/answers`, learnerToken, {
+      scenarioId: last?.scenarioId,
+      verdict: last?.scenario.isPhishing ? 'phishing' : 'legitimate',
+    });
+
+    const response = await complete();
+
+    expect(response.status).toBe(200);
+    expect(response.body).toMatchObject({ totalScenarios: 3, correctCount: 3, score: 100 });
+  });
+
+  it('AC-11.4 answers 409 for a second completion and keeps the stored result', async () => {
+    const session = await sessionWithAnswers(3, 3, 1);
+    expect((await complete()).status).toBe(200);
+
+    const response = await complete();
+
+    expect(response.status).toBe(409);
+    expect(response.headers['content-type']).toMatch(PROBLEM);
+    expect(response.body).toEqual({
+      type: 'about:blank',
+      title: 'Conflict',
+      status: 409,
+      detail: 'This session has already been completed',
+      instance: INSTANCE,
+    });
+    expect(markCompleted).toHaveBeenCalledOnce();
+    expect(session).toMatchObject({ correctCount: 1, score: 33, completedAt: COMPLETED_AT });
+  });
+
+  it('AC-11.4 answers 409 when a simultaneous request completed the session first', async () => {
+    await sessionWithAnswers(3, 3, 3);
+    markCompleted.mockResolvedValueOnce(false);
+
+    const response = await complete();
+
+    expect(response.status).toBe(409);
+    expect(response.body).toMatchObject({ detail: 'This session has already been completed' });
+  });
+
+  it('takes no more answers after completion (AC-10.5)', async () => {
+    const session = await sessionWithAnswers(3, 3, 3);
+    await complete();
+
+    const response = await post(`/api/v1/sessions/${SESSION_ID}/answers`, learnerToken, {
+      scenarioId: session.items[0]?.scenarioId,
+      verdict: 'phishing',
+    });
+
+    expect(response.status).toBe(409);
+    expect(saveAnswer).toHaveBeenCalledTimes(3);
+  });
+
+  it('AC-11.5 answers 403 for the session of another user and changes nothing', async () => {
+    const session = await sessionWithAnswers(3, 3, 3);
+
+    const response = await complete(adminToken);
+
+    expect(response.status).toBe(403);
+    expect(response.headers['content-type']).toMatch(PROBLEM);
+    expect(response.body).toEqual({
+      type: 'about:blank',
+      title: 'Forbidden',
+      status: 403,
+      detail: 'You are not allowed to do this',
+      instance: INSTANCE,
+    });
+    expect(markCompleted).not.toHaveBeenCalled();
+    expect(session.status).toBe('in_progress');
+  });
+
+  it('AC-11.5 answers 404 for a session that does not exist', async () => {
+    const response = await complete(learnerToken, UNKNOWN_SESSION_ID);
+
+    expect(response.status).toBe(404);
+    expect(response.headers['content-type']).toMatch(PROBLEM);
+    expect(response.body).toMatchObject({
+      title: 'Not Found',
+      status: 404,
+      detail: 'Session not found',
+    });
+    expect(markCompleted).not.toHaveBeenCalled();
+  });
+
+  it('answers 400 for a session id that is no UUID', async () => {
+    const response = await complete(learnerToken, 'not-a-uuid');
+
+    expect(response.status).toBe(400);
+    expect(response.headers['content-type']).toMatch(PROBLEM);
+    expect(findSessionWithItems).not.toHaveBeenCalled();
+  });
+
+  it('ignores a result sent by the client: the score comes from the stored answers', async () => {
+    await sessionWithAnswers(3, 3, 1);
+
+    const response = await post(`/api/v1/sessions/${SESSION_ID}/complete`, learnerToken, {
+      correctCount: 3,
+      score: 100,
+    });
+
+    expect(response.status).toBe(200);
+    expect(response.body).toMatchObject({ correctCount: 1, score: 33 });
+  });
+
+  it('answers 401 problem+json without a token and reads nothing', async () => {
+    await sessionWithAnswers(3, 3, 3);
+    findSessionWithItems.mockClear();
+
+    const response = await complete(null);
+
+    expect(response.status).toBe(401);
+    expect(response.headers['content-type']).toMatch(PROBLEM);
+    expect(findSessionWithItems).not.toHaveBeenCalled();
+    expect(markCompleted).not.toHaveBeenCalled();
+  });
+});
+
 describe('default router', () => {
+  it('protects POST /sessions/{sessionId}/complete: 401 without a token, before any database access', async () => {
+    const response = await request(createApp({ router: v1Router })).post(
+      `/api/v1/sessions/${SESSION_ID}/complete`,
+    );
+
+    expect(response.status).toBe(401);
+    expect(response.headers['content-type']).toMatch(/application\/problem\+json/);
+  });
+
   it('protects POST /sessions/{sessionId}/answers: 401 without a token, before any database access', async () => {
     const response = await request(createApp({ router: v1Router }))
       .post(`/api/v1/sessions/${SESSION_ID}/answers`)

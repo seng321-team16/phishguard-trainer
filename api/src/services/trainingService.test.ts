@@ -10,6 +10,7 @@ import type { ScenarioSelector } from './scenarioSelector.js';
 import { createTrainingService } from './trainingService.js';
 
 const STARTED_AT = new Date('2026-11-15T10:00:00.000Z');
+const COMPLETED_AT = new Date('2026-11-15T10:12:30.000Z');
 const SESSION_ID = '0b9f6c1e-52a7-4c3d-8e1f-7a6b5c4d3e2f';
 const USER_ID = '3f2b8c1e-6d4a-4b7e-9c1f-2a5d8e7b6c4d';
 const IDS = [
@@ -75,11 +76,13 @@ function setup(selected: string[] = IDS) {
     pointsAwarded: input.pointsAwarded,
     answeredAt: STARTED_AT,
   }));
+  const markCompleted = vi.fn<SessionRepository['markCompleted']>(async () => true);
   const service = createTrainingService({
     selector: { select },
-    sessions: { createSession, findSessionWithItems, saveAnswer },
+    sessions: { createSession, findSessionWithItems, saveAnswer, markCompleted },
+    now: () => COMPLETED_AT,
   });
-  return { service, select, createSession, findSessionWithItems, saveAnswer };
+  return { service, select, createSession, findSessionWithItems, saveAnswer, markCompleted };
 }
 
 describe('trainingService.startSession', () => {
@@ -323,5 +326,197 @@ describe('trainingService.submitAnswer', () => {
 
     expect(feedback.correct).toBe(true);
     expect(saveAnswer).toHaveBeenCalledOnce();
+  });
+});
+
+describe('trainingService.completeSession', () => {
+  const OTHER_USER_ID = 'a1b2c3d4-0000-4000-8000-00000000000a';
+
+  /**
+   * A service whose repository holds one session of `USER_ID` with one item per entry:
+   * `true` a correct answer, `false` a wrong answer, `null` no answer yet.
+   */
+  function setupWithAnswers(
+    answers: Array<boolean | null>,
+    change: (session: SessionWithItems) => void = () => undefined,
+  ) {
+    const context = setup();
+    const scenarioIds = answers.map(
+      (_, index) => `00000000-0000-4000-8000-${String(index + 1).padStart(12, '0')}`,
+    );
+    const session = storedSession(USER_ID, scenarioIds);
+    answers.forEach((isCorrect, index) => {
+      const item = session.items[index];
+      if (!item || isCorrect === null) return;
+      item.answer = {
+        id: `20000000-0000-4000-8000-${String(index + 1).padStart(12, '0')}`,
+        sessionItemId: item.id,
+        verdict: isCorrect ? 'phishing' : 'legitimate',
+        flaggedIndicators: [],
+        isCorrect,
+        pointsAwarded: isCorrect ? 1 : 0,
+        answeredAt: STARTED_AT,
+      };
+    });
+    if (answers.some((isCorrect) => isCorrect !== null)) session.status = 'in_progress';
+    change(session);
+    context.findSessionWithItems.mockResolvedValue(session);
+    return { ...context, session };
+  }
+
+  it('AC-11.1 scores a fully answered session, stores the result and returns it', async () => {
+    const { service, markCompleted, findSessionWithItems } = setupWithAnswers([true, false, true]);
+
+    const result = await service.completeSession(USER_ID, SESSION_ID);
+
+    expect(findSessionWithItems).toHaveBeenCalledExactlyOnceWith(SESSION_ID);
+    expect(result).toEqual({
+      sessionId: SESSION_ID,
+      completedAt: '2026-11-15T10:12:30.000Z',
+      totalScenarios: 3,
+      correctCount: 2,
+      score: 67,
+    });
+    expect(markCompleted).toHaveBeenCalledExactlyOnceWith(SESSION_ID, 2, 67, COMPLETED_AT);
+  });
+
+  it.each([
+    ['0 of 3', [false, false, false], 0, 0],
+    ['1 of 3', [true, false, false], 1, 33],
+    ['2 of 3', [true, true, false], 2, 67],
+    ['3 of 3', [true, true, true], 3, 100],
+    ['1 of 8', [true, false, false, false, false, false, false, false], 1, 13],
+    ['7 of 8', [true, true, true, true, true, true, true, false], 7, 88],
+  ])('AC-11.2 stores the half-up score for %s', async (_name, answers, correctCount, score) => {
+    const { service, markCompleted } = setupWithAnswers(answers);
+
+    const result = await service.completeSession(USER_ID, SESSION_ID);
+
+    expect(result).toMatchObject({ totalScenarios: answers.length, correctCount, score });
+    expect(markCompleted).toHaveBeenCalledExactlyOnceWith(
+      SESSION_ID,
+      correctCount,
+      score,
+      COMPLETED_AT,
+    );
+  });
+
+  it('AC-11.3 answers 409 while a scenario is unanswered and stores nothing', async () => {
+    const { service, markCompleted, session } = setupWithAnswers([true, null, true]);
+
+    await expect(service.completeSession(USER_ID, SESSION_ID)).rejects.toMatchObject({
+      status: 409,
+      detail: 'This session cannot be completed because unanswered scenarios remain',
+    });
+    expect(markCompleted).not.toHaveBeenCalled();
+    expect(session.status).toBe('in_progress');
+  });
+
+  it('AC-11.3 answers 409 for a session in the state created (nothing answered yet)', async () => {
+    const { service, markCompleted, session } = setupWithAnswers([null, null, null]);
+
+    await expect(service.completeSession(USER_ID, SESSION_ID)).rejects.toMatchObject({
+      status: 409,
+      detail: 'This session cannot be completed because unanswered scenarios remain',
+    });
+    expect(markCompleted).not.toHaveBeenCalled();
+    expect(session.status).toBe('created');
+  });
+
+  it('AC-11.4 answers 409 for a completed session and leaves the stored result alone', async () => {
+    const { service, markCompleted } = setupWithAnswers([true, true, false], (session) => {
+      session.status = 'completed';
+      session.correctCount = 2;
+      session.score = 67;
+      session.completedAt = STARTED_AT;
+    });
+
+    await expect(service.completeSession(USER_ID, SESSION_ID)).rejects.toMatchObject({
+      status: 409,
+      detail: 'This session has already been completed',
+    });
+    expect(markCompleted).not.toHaveBeenCalled();
+  });
+
+  it('AC-11.4 answers 409 when a simultaneous request completed the session first', async () => {
+    const { service, markCompleted } = setupWithAnswers([true, true, true]);
+    markCompleted.mockResolvedValue(false);
+
+    await expect(service.completeSession(USER_ID, SESSION_ID)).rejects.toMatchObject({
+      status: 409,
+      detail: 'This session has already been completed',
+    });
+  });
+
+  it('AC-11.5 answers 404 for a session that does not exist', async () => {
+    const { service, markCompleted } = setup();
+
+    await expect(service.completeSession(USER_ID, SESSION_ID)).rejects.toMatchObject({
+      status: 404,
+      detail: 'Session not found',
+    });
+    expect(markCompleted).not.toHaveBeenCalled();
+  });
+
+  it('AC-11.5 answers 403 for the session of another user and stores nothing', async () => {
+    const { service, markCompleted } = setupWithAnswers([true, true, true]);
+
+    await expect(service.completeSession(OTHER_USER_ID, SESSION_ID)).rejects.toMatchObject({
+      status: 403,
+    });
+    expect(markCompleted).not.toHaveBeenCalled();
+  });
+
+  it('AC-11.5 checks the owner before the state: 403 for a completed or unfinished session', async () => {
+    const completed = setupWithAnswers([true], (session) => {
+      session.status = 'completed';
+    });
+    const unfinished = setupWithAnswers([true, null]);
+
+    await expect(
+      completed.service.completeSession(OTHER_USER_ID, SESSION_ID),
+    ).rejects.toMatchObject({ status: 403 });
+    await expect(
+      unfinished.service.completeSession(OTHER_USER_ID, SESSION_ID),
+    ).rejects.toMatchObject({ status: 403 });
+  });
+
+  it('AC-11.5 checks "completed" before "unanswered"', async () => {
+    const { service } = setupWithAnswers([true, null], (session) => {
+      session.status = 'completed';
+    });
+
+    await expect(service.completeSession(USER_ID, SESSION_ID)).rejects.toMatchObject({
+      status: 409,
+      detail: 'This session has already been completed',
+    });
+  });
+
+  it('uses the clock of the running system when none is given', async () => {
+    const context = setupWithAnswers([true]);
+    const service = createTrainingService({
+      selector: { select: context.select },
+      sessions: {
+        createSession: context.createSession,
+        findSessionWithItems: context.findSessionWithItems,
+        saveAnswer: context.saveAnswer,
+        markCompleted: context.markCompleted,
+      },
+    });
+    const before = Date.now();
+
+    const result = await service.completeSession(USER_ID, SESSION_ID);
+
+    const completedAt = Date.parse(result.completedAt);
+    expect(completedAt).toBeGreaterThanOrEqual(before);
+    expect(completedAt).toBeLessThanOrEqual(Date.now());
+  });
+
+  it('passes on an unexpected repository error unchanged', async () => {
+    const { service, markCompleted } = setupWithAnswers([true]);
+    const failure = new Error('connection lost');
+    markCompleted.mockRejectedValue(failure);
+
+    await expect(service.completeSession(USER_ID, SESSION_ID)).rejects.toBe(failure);
   });
 });

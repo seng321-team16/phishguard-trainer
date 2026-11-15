@@ -5,6 +5,7 @@ import { DuplicateAnswerError, type SessionRepository } from '../repositories/se
 import { evaluateAnswer } from './answerEvaluator.js';
 import { requireOwned } from './ownership.js';
 import type { ScenarioSelector } from './scenarioSelector.js';
+import { countUnanswered, scoreSession } from './scoringService.js';
 
 /** The optional request body of `POST /sessions`. */
 export interface StartSessionInput {
@@ -20,10 +21,15 @@ export type SubmitAnswerInput = Schemas['AnswerRequest'];
 /** The feedback for one answer: the answer key of that one scenario (FR-34). */
 export type AnswerFeedbackDto = Schemas['AnswerFeedback'];
 
+/** The result of a completed session (FR-39). */
+export type SessionResultDto = Schemas['SessionResult'];
+
 export const SESSION_NOT_FOUND_DETAIL = 'Session not found';
 export const SESSION_COMPLETED_DETAIL = 'This session has already been completed';
 export const SCENARIO_NOT_IN_SESSION_DETAIL = 'This scenario is not part of the session';
 export const ALREADY_ANSWERED_DETAIL = 'This scenario has already been answered';
+export const UNANSWERED_SCENARIOS_DETAIL =
+  'This session cannot be completed because unanswered scenarios remain';
 
 export interface TrainingService {
   /**
@@ -43,16 +49,28 @@ export interface TrainingService {
     sessionId: string,
     input: SubmitAnswerInput,
   ): Promise<AnswerFeedbackDto>;
+  /**
+   * Scores the user's own session from its stored answers and closes it. Checks, in this order
+   * (D-04): 404 no such session, 403 not the owner, 409 already completed, 409 unanswered
+   * scenarios. Nothing is stored when a check fails: the session stays as it was.
+   */
+  completeSession(userId: string, sessionId: string): Promise<SessionResultDto>;
 }
 
 export interface TrainingServiceDependencies {
   selector: ScenarioSelector;
-  sessions: Pick<SessionRepository, 'createSession' | 'findSessionWithItems' | 'saveAnswer'>;
+  sessions: Pick<
+    SessionRepository,
+    'createSession' | 'findSessionWithItems' | 'saveAnswer' | 'markCompleted'
+  >;
+  /** The clock for `completedAt`; tests pass a fixed time. */
+  now?: () => Date;
 }
 
 export function createTrainingService({
   selector,
   sessions,
+  now = () => new Date(),
 }: TrainingServiceDependencies): TrainingService {
   return {
     async startSession(userId, input = {}) {
@@ -125,6 +143,42 @@ export function createTrainingService({
         missedIndicators: evaluation.missedIndicators,
         explanation: item.scenario.explanation,
         pointsAwarded: evaluation.pointsAwarded,
+      };
+    },
+
+    async completeSession(userId, sessionId) {
+      // 404, then 403 (AC-11.5): the state of a session is told to its owner only.
+      const session = requireOwned(
+        await sessions.findSessionWithItems(sessionId),
+        userId,
+        SESSION_NOT_FOUND_DETAIL,
+      );
+      // 409: a completed session keeps its stored result (FR-41, AC-11.4).
+      if (session.status === 'completed') {
+        throw new ConflictError(SESSION_COMPLETED_DETAIL);
+      }
+      // 409: a score describes a finished session only (D-04, AC-11.3). This also covers the
+      // state `created`, where nothing is answered yet.
+      if (countUnanswered(session.items) > 0) {
+        throw new ConflictError(UNANSWERED_SCENARIOS_DETAIL);
+      }
+
+      // The result comes from the stored answers; the request has no body.
+      const { totalScenarios, correctCount, score } = scoreSession(session.items);
+      const completedAt = now();
+      // The guarded update changes the row once. A simultaneous second completion finds
+      // nothing to change and gets the same 409 as a later one (UML models 5.5).
+      const changed = await sessions.markCompleted(session.id, correctCount, score, completedAt);
+      if (!changed) {
+        throw new ConflictError(SESSION_COMPLETED_DETAIL);
+      }
+
+      return {
+        sessionId: session.id,
+        completedAt: completedAt.toISOString(),
+        totalScenarios,
+        correctCount,
+        score,
       };
     },
   };
