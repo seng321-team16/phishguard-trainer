@@ -5,7 +5,11 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createApp } from '../app.js';
 import { createRequireAuth } from '../middleware/requireAuth.js';
 import type { ScenarioRepository } from '../repositories/scenarioRepository.js';
-import type { SessionRepository, SessionWithItems } from '../repositories/sessionRepository.js';
+import {
+  DuplicateAnswerError,
+  type SessionRepository,
+  type SessionWithItems,
+} from '../repositories/sessionRepository.js';
 import { createScenarioSelector, createSeededRandom } from '../services/scenarioSelector.js';
 import { createTokenService } from '../services/tokenService.js';
 import { createTrainingService } from '../services/trainingService.js';
@@ -46,6 +50,10 @@ const LIBRARY: Scenario[] = Array.from({ length: 30 }, (_, i) => {
 // The repositories are faked: no database is involved in these tests.
 const listSelectableIds = vi.fn<ScenarioRepository['listSelectableIds']>();
 const createSession = vi.fn<SessionRepository['createSession']>();
+const findSessionWithItems = vi.fn<SessionRepository['findSessionWithItems']>();
+const saveAnswer = vi.fn<SessionRepository['saveAnswer']>();
+/** The sessions the fake repository holds, by id. */
+const stored = new Map<string, SessionWithItems>();
 
 const tokens = createTokenService({ secret: 'unit-test-secret-not-used-anywhere-else' });
 const learnerToken = tokens.issue({ id: LEARNER_ID, role: 'learner' }).accessToken;
@@ -55,7 +63,7 @@ const adminToken = tokens.issue({ id: ADMIN_ID, role: 'admin' }).accessToken;
 function buildApp(seed = 2026) {
   const service = createTrainingService({
     selector: createScenarioSelector({ listSelectableIds }, createSeededRandom(seed)),
-    sessions: { createSession },
+    sessions: { createSession, findSessionWithItems, saveAnswer },
   });
   const router = Router();
   router.use(createSessionsRouter(service, createRequireAuth(tokens)));
@@ -95,7 +103,27 @@ beforeEach(() => {
         };
       }),
     };
+    stored.set(session.id, session);
     return session;
+  });
+  stored.clear();
+  findSessionWithItems
+    .mockReset()
+    .mockImplementation(async (sessionId) => stored.get(sessionId) ?? null);
+  // Like the real repository: one answer per item, and the first answer starts the session.
+  saveAnswer.mockReset().mockImplementation(async ({ sessionId, sessionItemId, ...result }) => {
+    const session = stored.get(sessionId);
+    const item = session?.items.find((candidate) => candidate.id === sessionItemId);
+    if (!session || !item) throw new Error(`Unknown session item ${sessionItemId}`);
+    if (item.answer) throw new DuplicateAnswerError(sessionItemId);
+    item.answer = {
+      id: `20000000-0000-4000-8000-${String(item.position).padStart(12, '0')}`,
+      sessionItemId,
+      ...result,
+      answeredAt: STARTED_AT,
+    };
+    if (session.status === 'created') session.status = 'in_progress';
+    return item.answer;
   });
 });
 
@@ -289,7 +317,292 @@ describe('POST /api/v1/sessions', () => {
   });
 });
 
+describe('POST /api/v1/sessions/{sessionId}/answers', () => {
+  const UNKNOWN_SESSION_ID = '9c8b7a6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d';
+  const PROBLEM = /application\/problem\+json/;
+
+  /** Starts a session of 5 scenarios for the learner and returns it as the repository holds it. */
+  async function startedSession(): Promise<SessionWithItems> {
+    const response = await start({ scenarioCount: 5 });
+    expect(response.status).toBe(201);
+    const session = stored.get(SESSION_ID);
+    if (!session) throw new Error('The session was not stored');
+    return session;
+  }
+
+  function scenarioAt(session: SessionWithItems, index: number): Scenario {
+    const item = session.items[index];
+    if (!item) throw new Error(`No item ${index}`);
+    return item.scenario;
+  }
+
+  /** A scenario of the session with the wanted answer key. */
+  function pick(session: SessionWithItems, isPhishing: boolean): Scenario {
+    const item = session.items.find((candidate) => candidate.scenario.isPhishing === isPhishing);
+    if (!item) throw new Error(`The session has no scenario with isPhishing=${isPhishing}`);
+    return item.scenario;
+  }
+
+  function answer(
+    body: unknown,
+    token: string | null = learnerToken,
+    sessionId: string = SESSION_ID,
+  ) {
+    const pending = request(app).post(`/api/v1/sessions/${sessionId}/answers`);
+    if (token !== null) void pending.set('Authorization', `Bearer ${token}`);
+    return pending.send(body as object);
+  }
+
+  it('AC-10.1 answers 200 with the feedback for a correct verdict with ticked indicators', async () => {
+    const scenario = pick(await startedSession(), true);
+
+    const response = await answer({
+      scenarioId: scenario.id,
+      verdict: 'phishing',
+      flaggedIndicators: ['urgent_language', 'generic_greeting'],
+    });
+
+    expect(response.status).toBe(200);
+    expect(response.headers['content-type']).toMatch(/application\/json/);
+    expect(response.body).toEqual({
+      correct: true,
+      correctVerdict: 'phishing',
+      correctIndicators: ['urgent_language', 'suspicious_link'],
+      missedIndicators: ['suspicious_link'],
+      explanation: scenario.explanation,
+      pointsAwarded: 1,
+    });
+  });
+
+  it('AC-10.1 answers 200 with the feedback for a wrong verdict without indicators', async () => {
+    const scenario = pick(await startedSession(), true);
+
+    const response = await answer({ scenarioId: scenario.id, verdict: 'legitimate' });
+
+    expect(response.status).toBe(200);
+    expect(response.body).toEqual({
+      correct: false,
+      correctVerdict: 'phishing',
+      correctIndicators: ['urgent_language', 'suspicious_link'],
+      missedIndicators: ['urgent_language', 'suspicious_link'],
+      explanation: scenario.explanation,
+      pointsAwarded: 0,
+    });
+  });
+
+  it('AC-10.1 answers 200 for a legitimate scenario: nothing to miss', async () => {
+    const scenario = pick(await startedSession(), false);
+
+    const response = await answer({ scenarioId: scenario.id, verdict: 'legitimate' });
+
+    expect(response.status).toBe(200);
+    expect(response.body).toEqual({
+      correct: true,
+      correctVerdict: 'legitimate',
+      correctIndicators: [],
+      missedIndicators: [],
+      explanation: scenario.explanation,
+      pointsAwarded: 1,
+    });
+  });
+
+  it('stores the answer with the result calculated on the server and starts the session', async () => {
+    const session = await startedSession();
+    const scenario = pick(session, true);
+
+    await answer({
+      scenarioId: scenario.id,
+      verdict: 'legitimate',
+      flaggedIndicators: ['urgent_language'],
+    });
+
+    const item = session.items.find((candidate) => candidate.scenarioId === scenario.id);
+    expect(saveAnswer).toHaveBeenCalledExactlyOnceWith({
+      sessionId: SESSION_ID,
+      sessionItemId: item?.id,
+      verdict: 'legitimate',
+      flaggedIndicators: ['urgent_language'],
+      isCorrect: false,
+      pointsAwarded: 0,
+    });
+    expect(session.status).toBe('in_progress');
+  });
+
+  it('accepts one answer for every scenario of the session', async () => {
+    const session = await startedSession();
+
+    for (const item of session.items) {
+      const response = await answer({ scenarioId: item.scenarioId, verdict: 'phishing' });
+      expect(response.status).toBe(200);
+    }
+    expect(saveAnswer).toHaveBeenCalledTimes(5);
+  });
+
+  it('AC-10.2 answers 409 for a second verdict and keeps the first answer', async () => {
+    const session = await startedSession();
+    const scenario = pick(session, true);
+    await answer({ scenarioId: scenario.id, verdict: 'legitimate' });
+
+    const response = await answer({ scenarioId: scenario.id, verdict: 'phishing' });
+
+    expect(response.status).toBe(409);
+    expect(response.headers['content-type']).toMatch(PROBLEM);
+    expect(response.body).toEqual({
+      type: 'about:blank',
+      title: 'Conflict',
+      status: 409,
+      detail: 'This scenario has already been answered',
+      instance: `/api/v1/sessions/${SESSION_ID}/answers`,
+    });
+    expect(saveAnswer).toHaveBeenCalledOnce();
+    const item = session.items.find((candidate) => candidate.scenarioId === scenario.id);
+    expect(item?.answer?.verdict).toBe('legitimate');
+    // The refusal does not repeat the answer key.
+    expect(response.text).not.toMatch(/ANSWER-KEY|correctVerdict|urgent_language/);
+  });
+
+  it('AC-10.2 answers 409 when the database rejects a simultaneous second answer', async () => {
+    const scenario = scenarioAt(await startedSession(), 0);
+    saveAnswer.mockRejectedValueOnce(new DuplicateAnswerError('item'));
+
+    const response = await answer({ scenarioId: scenario.id, verdict: 'phishing' });
+
+    expect(response.status).toBe(409);
+    expect(response.headers['content-type']).toMatch(PROBLEM);
+  });
+
+  it('AC-10.3 answers 403 for the session of another user and stores nothing', async () => {
+    const scenario = scenarioAt(await startedSession(), 0);
+
+    const response = await answer({ scenarioId: scenario.id, verdict: 'phishing' }, adminToken);
+
+    expect(response.status).toBe(403);
+    expect(response.headers['content-type']).toMatch(PROBLEM);
+    expect(response.body).toEqual({
+      type: 'about:blank',
+      title: 'Forbidden',
+      status: 403,
+      detail: 'You are not allowed to do this',
+      instance: `/api/v1/sessions/${SESSION_ID}/answers`,
+    });
+    expect(saveAnswer).not.toHaveBeenCalled();
+    expect(response.text).not.toMatch(/ANSWER-KEY|correctVerdict|urgent_language/);
+  });
+
+  it('AC-10.4 answers 404 for a session that does not exist', async () => {
+    const scenario = scenarioAt(await startedSession(), 0);
+
+    const response = await answer(
+      { scenarioId: scenario.id, verdict: 'phishing' },
+      learnerToken,
+      UNKNOWN_SESSION_ID,
+    );
+
+    expect(response.status).toBe(404);
+    expect(response.headers['content-type']).toMatch(PROBLEM);
+    expect(response.body).toMatchObject({ title: 'Not Found', status: 404 });
+    expect(saveAnswer).not.toHaveBeenCalled();
+  });
+
+  it('AC-10.4 answers 404 for a scenario of the library that is not part of the session', async () => {
+    const session = await startedSession();
+    const inSession = new Set(session.items.map((item) => item.scenarioId));
+    const outside = LIBRARY.find((scenario) => !inSession.has(scenario.id));
+
+    const response = await answer({ scenarioId: outside?.id, verdict: 'phishing' });
+
+    expect(response.status).toBe(404);
+    expect(response.headers['content-type']).toMatch(PROBLEM);
+    expect(response.body).toMatchObject({
+      title: 'Not Found',
+      status: 404,
+      detail: 'This scenario is not part of the session',
+    });
+    expect(saveAnswer).not.toHaveBeenCalled();
+    expect(response.text).not.toMatch(/ANSWER-KEY|correctVerdict|urgent_language/);
+  });
+
+  it('AC-10.5 answers 409 for a completed session and stores nothing', async () => {
+    const session = await startedSession();
+    session.status = 'completed';
+
+    const response = await answer({ scenarioId: scenarioAt(session, 0).id, verdict: 'phishing' });
+
+    expect(response.status).toBe(409);
+    expect(response.headers['content-type']).toMatch(PROBLEM);
+    expect(response.body).toMatchObject({
+      title: 'Conflict',
+      status: 409,
+      detail: 'This session has already been completed',
+    });
+    expect(saveAnswer).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['no verdict', (id: string) => ({ scenarioId: id })],
+    ['no scenario', () => ({ verdict: 'phishing' })],
+    ['an unknown verdict', (id: string) => ({ scenarioId: id, verdict: 'spam' })],
+    ['a scenario id that is no UUID', () => ({ scenarioId: '42', verdict: 'phishing' })],
+    [
+      'an unknown indicator',
+      (id: string) => ({ scenarioId: id, verdict: 'phishing', flaggedIndicators: ['bad_logo'] }),
+    ],
+    [
+      'a repeated indicator',
+      (id: string) => ({
+        scenarioId: id,
+        verdict: 'phishing',
+        flaggedIndicators: ['urgent_language', 'urgent_language'],
+      }),
+    ],
+    [
+      'a result sent by the client',
+      (id: string) => ({ scenarioId: id, verdict: 'phishing', isCorrect: true, pointsAwarded: 5 }),
+    ],
+  ])('answers 400 for %s before the session is read', async (_name, body) => {
+    const scenario = scenarioAt(await startedSession(), 0);
+
+    const response = await answer(body(scenario.id));
+
+    expect(response.status).toBe(400);
+    expect(response.headers['content-type']).toMatch(PROBLEM);
+    expect(findSessionWithItems).not.toHaveBeenCalled();
+    expect(saveAnswer).not.toHaveBeenCalled();
+  });
+
+  it('answers 400 for a session id that is no UUID', async () => {
+    const response = await answer(
+      { scenarioId: LIBRARY[0]?.id, verdict: 'phishing' },
+      learnerToken,
+      'not-a-uuid',
+    );
+
+    expect(response.status).toBe(400);
+    expect(findSessionWithItems).not.toHaveBeenCalled();
+  });
+
+  it('answers 401 problem+json without a token and reads nothing', async () => {
+    const scenario = scenarioAt(await startedSession(), 0);
+
+    const response = await answer({ scenarioId: scenario.id, verdict: 'phishing' }, null);
+
+    expect(response.status).toBe(401);
+    expect(response.headers['content-type']).toMatch(PROBLEM);
+    expect(findSessionWithItems).not.toHaveBeenCalled();
+    expect(saveAnswer).not.toHaveBeenCalled();
+  });
+});
+
 describe('default router', () => {
+  it('protects POST /sessions/{sessionId}/answers: 401 without a token, before any database access', async () => {
+    const response = await request(createApp({ router: v1Router }))
+      .post(`/api/v1/sessions/${SESSION_ID}/answers`)
+      .send({ scenarioId: LIBRARY[0]?.id, verdict: 'phishing' });
+
+    expect(response.status).toBe(401);
+    expect(response.headers['content-type']).toMatch(/application\/problem\+json/);
+  });
+
   it('protects POST /sessions: 401 without a token, before any database access', async () => {
     const response = await request(createApp({ router: v1Router })).post('/api/v1/sessions');
 

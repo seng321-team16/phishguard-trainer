@@ -26,6 +26,13 @@ export function createSessionsRouter(
     asyncHandler((req, res) => controller.startSession(req, res)),
   );
 
+  // Any logged-in user reaches the service; the service lets only the owner answer (FR-36).
+  router.post(
+    '/sessions/:sessionId/answers',
+    requireAuth,
+    asyncHandler((req, res) => controller.submitAnswer(req, res)),
+  );
+
   return router;
 }
 
@@ -49,6 +56,8 @@ function getDefaultService(): TrainingService {
 /** The service of the running API. */
 export const defaultTrainingService: TrainingService = {
   startSession: (userId, input) => getDefaultService().startSession(userId, input),
+  submitAnswer: (userId, sessionId, input) =>
+    getDefaultService().submitAnswer(userId, sessionId, input),
 };
 
 export const sessionsRouter = createSessionsRouter(defaultTrainingService);

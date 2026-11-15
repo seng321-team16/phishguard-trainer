@@ -1,10 +1,15 @@
 import type { Schemas } from '@phishguard/contract';
 import type { Request, Response } from 'express';
 import { UnauthorizedError } from '../errors/index.js';
-import type { StartSessionInput, TrainingService } from '../services/trainingService.js';
+import type {
+  StartSessionInput,
+  SubmitAnswerInput,
+  TrainingService,
+} from '../services/trainingService.js';
 
 export interface SessionController {
   startSession(req: Request, res: Response<Schemas['Session']>): Promise<void>;
+  submitAnswer(req: Request, res: Response<Schemas['AnswerFeedback']>): Promise<void>;
 }
 
 export function createSessionController(trainingService: TrainingService): SessionController {
@@ -22,6 +27,25 @@ export function createSessionController(trainingService: TrainingService): Sessi
         difficulty,
       });
       res.status(201).json(session);
+    },
+
+    /** POST /sessions/{sessionId}/answers – submit one verdict (operationId `submitAnswer`). */
+    async submitAnswer(req, res) {
+      if (!req.user) throw new UnauthorizedError();
+      // The contract validator has already checked the path (UUID) and the body (UUID, known
+      // verdict, known and unique indicator codes, no unknown properties).
+      const { scenarioId, verdict, flaggedIndicators } = req.body as SubmitAnswerInput;
+      // The caller comes from the verified token; the service checks that the session is theirs.
+      const feedback = await trainingService.submitAnswer(
+        req.user.id,
+        String(req.params.sessionId),
+        {
+          scenarioId,
+          verdict,
+          flaggedIndicators,
+        },
+      );
+      res.status(200).json(feedback);
     },
   };
 }
