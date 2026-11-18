@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   createSessionRepository,
   DuplicateAnswerError,
+  SessionUserNotFoundError,
   type SaveAnswerInput,
 } from './sessionRepository.js';
 
@@ -112,6 +113,34 @@ describe('sessionRepository.createSession', () => {
     await expect(repository.createSession(userId, [repeated, repeated])).rejects.toThrow(
       'Unique constraint failed',
     );
+  });
+
+  it('turns the broken foreign key to the user into SessionUserNotFoundError', async () => {
+    sessionCreate.mockRejectedValue(
+      new Prisma.PrismaClientKnownRequestError('Foreign key constraint violated', {
+        code: 'P2003',
+        clientVersion: 'test',
+        meta: { modelName: 'TrainingSession', constraint: 'training_sessions_user_id_fkey' },
+      }),
+    );
+
+    const attempt = repository.createSession(userId, scenarioIds);
+    await expect(attempt).rejects.toBeInstanceOf(SessionUserNotFoundError);
+    await expect(attempt).rejects.toMatchObject({ userId });
+  });
+
+  it('lets a broken foreign key to a scenario reach the caller unchanged', async () => {
+    const scenarioKeyError = new Prisma.PrismaClientKnownRequestError(
+      'Foreign key constraint violated',
+      {
+        code: 'P2003',
+        clientVersion: 'test',
+        meta: { modelName: 'TrainingSession', constraint: 'session_items_scenario_id_fkey' },
+      },
+    );
+    sessionCreate.mockRejectedValue(scenarioKeyError);
+
+    await expect(repository.createSession(userId, scenarioIds)).rejects.toBe(scenarioKeyError);
   });
 });
 

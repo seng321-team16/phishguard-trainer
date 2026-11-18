@@ -1,8 +1,9 @@
 import type { Scenario } from '@prisma/client';
 import { describe, expect, it, vi } from 'vitest';
-import { ConflictError, UnprocessableEntityError } from '../errors/index.js';
+import { ConflictError, UnauthorizedError, UnprocessableEntityError } from '../errors/index.js';
 import {
   DuplicateAnswerError,
+  SessionUserNotFoundError,
   type SessionRepository,
   type SessionWithItems,
 } from '../repositories/sessionRepository.js';
@@ -132,6 +133,25 @@ describe('trainingService.startSession', () => {
       UnprocessableEntityError,
     );
     expect(createSession).not.toHaveBeenCalled();
+  });
+
+  it('answers 401 when the account of the token no longer exists', async () => {
+    const { service, createSession } = setup();
+    const missingUser = new SessionUserNotFoundError(USER_ID);
+    createSession.mockRejectedValue(missingUser);
+
+    const attempt = service.startSession(USER_ID);
+
+    await expect(attempt).rejects.toBeInstanceOf(UnauthorizedError);
+    await expect(attempt).rejects.toMatchObject({ status: 401, cause: missingUser });
+  });
+
+  it('lets other errors of the repository reach the caller unchanged', async () => {
+    const { service, createSession } = setup();
+    const databaseError = new Error('Connection lost');
+    createSession.mockRejectedValue(databaseError);
+
+    await expect(service.startSession(USER_ID)).rejects.toBe(databaseError);
   });
 });
 

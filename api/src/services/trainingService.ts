@@ -1,7 +1,11 @@
 import type { Schemas } from '@phishguard/contract';
-import { ConflictError, NotFoundError } from '../errors/index.js';
+import { ConflictError, NotFoundError, UnauthorizedError } from '../errors/index.js';
 import { toSessionDto, type SessionDto } from '../mappers/sessionMapper.js';
-import { DuplicateAnswerError, type SessionRepository } from '../repositories/sessionRepository.js';
+import {
+  DuplicateAnswerError,
+  SessionUserNotFoundError,
+  type SessionRepository,
+} from '../repositories/sessionRepository.js';
 import { evaluateAnswer } from './answerEvaluator.js';
 import { requireOwned } from './ownership.js';
 import type { ScenarioSelector } from './scenarioSelector.js';
@@ -80,7 +84,13 @@ export function createTrainingService({
         difficulty: input.difficulty,
       });
       // Session and items are one transaction in the repository.
-      const session = await sessions.createSession(userId, scenarioIds);
+      const session = await sessions.createSession(userId, scenarioIds).catch((error: unknown) => {
+        // The account behind a still valid token is gone: same 401 as a bad token.
+        if (error instanceof SessionUserNotFoundError) {
+          throw new UnauthorizedError(undefined, { cause: error });
+        }
+        throw error;
+      });
       // The stored session holds full scenarios with the answer key; only the mapped DTO
       // leaves the service (FR-31).
       return toSessionDto(session);
