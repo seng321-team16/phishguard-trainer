@@ -69,17 +69,30 @@ type ValidatorError = InstanceType<typeof OpenApiValidator.error.BadRequest>;
  */
 export const MAX_FIELD_ERRORS = 50;
 
+/**
+ * One entry per invalid field (FR-04, AC-01.3): a field that breaks the
+ * contract in several ways keeps one entry whose `message` joins the distinct
+ * messages with `; `.
+ */
 function toFieldErrors(error: ValidatorError): FieldError[] {
   const seen = new Set<string>();
+  const byField = new Map<string, FieldError>();
   const fieldErrors: FieldError[] = [];
   for (const item of error.errors ?? []) {
-    if (fieldErrors.length >= MAX_FIELD_ERRORS) break;
-    const entry = { field: fieldNameOf(item.path), message: item.message };
-    const key = `${entry.field}\u0000${entry.message}`;
-    if (!seen.has(key)) {
+    const field = fieldNameOf(item.path);
+    const key = `${field}\u0000${item.message}`;
+    if (seen.has(key)) continue;
+    const known = byField.get(field);
+    if (known !== undefined) {
       seen.add(key);
-      fieldErrors.push(entry);
+      known.message = `${known.message}; ${item.message}`;
+      continue;
     }
+    if (fieldErrors.length >= MAX_FIELD_ERRORS) break;
+    seen.add(key);
+    const entry = { field, message: item.message };
+    byField.set(field, entry);
+    fieldErrors.push(entry);
   }
   return fieldErrors;
 }

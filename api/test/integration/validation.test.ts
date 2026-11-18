@@ -149,6 +149,17 @@ describe('request validation against api/openapi.yaml', () => {
     expect(register).not.toHaveBeenCalled();
   });
 
+  it('gives a field with two contract violations one entry (FR-04, AC-01.3)', async () => {
+    // `a!` is too short and breaks the username pattern: two violations, one field.
+    const response = await request(app())
+      .post('/api/v1/auth/register')
+      .send({ username: 'a!', email: 'no', password: 'short' });
+
+    expect(response.status).toBe(400);
+    expect(fieldsOf(response.body).sort()).toEqual(['email', 'password', 'username']);
+    expect(register).not.toHaveBeenCalled();
+  });
+
   it('never echoes a rejected password', async () => {
     const response = await request(app())
       .post('/api/v1/auth/register')

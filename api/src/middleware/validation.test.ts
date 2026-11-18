@@ -55,3 +55,25 @@ describe('contractErrorHandler – limit of errors[]', () => {
     expect((error as BadRequestError).errors).toHaveLength(3);
   });
 });
+
+describe('contractErrorHandler – one entry per field', () => {
+  it('joins the messages of a field with several violations into one entry', () => {
+    const error = handle(
+      new OpenApiValidator.error.BadRequest({
+        path: '/api/v1/auth/register',
+        message: 'request is not valid',
+        errors: [
+          { path: '/body/username', message: 'must be longer' },
+          { path: '/body/username', message: 'must match pattern' },
+          { path: '/body/email', message: 'must match format "email"' },
+          { path: '/body/username', message: 'must be longer' },
+        ],
+      }),
+    );
+
+    expect((error as BadRequestError).errors).toEqual([
+      { field: 'username', message: 'must be longer; must match pattern' },
+      { field: 'email', message: 'must match format "email"' },
+    ]);
+  });
+});
