@@ -157,6 +157,32 @@ describe('FixedWindowStore', () => {
 
     expect(store.increment('k').totalHits).toBe(1);
   });
+
+  it('starts a new window for a key whose window ended between two clean-ups', () => {
+    const store = new FixedWindowStore();
+    store.increment('a'); // The clean-up runs here; the next one is due at 60 s.
+
+    vi.setSystemTime(START + 30_000);
+    for (let hit = 1; hit <= 5; hit += 1) store.increment('b'); // Window of `b`: 30 s to 90 s.
+
+    vi.setSystemTime(START + 61_000);
+    store.increment('a'); // The clean-up runs again; `b` has not expired and stays.
+
+    // 95 s: the window of `b` has ended and no clean-up is due before 121 s.
+    vi.setSystemTime(START + 95_000);
+    expect(store.increment('b')).toEqual({ totalHits: 1, resetTime: new Date(START + 155_000) });
+  });
+
+  it('removes expired counters of other keys, so the map does not grow without bound', () => {
+    const store = new FixedWindowStore();
+    store.increment('gone');
+
+    vi.setSystemTime(START + 61_000);
+    store.increment('other');
+
+    const counters = (store as unknown as { counters: Map<string, unknown> }).counters;
+    expect([...counters.keys()]).toEqual(['other']);
+  });
 });
 
 describe('POST /api/v1/auth/login behind the rate limit', () => {
