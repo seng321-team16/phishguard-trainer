@@ -9,7 +9,7 @@ import {
 import type { Page } from './scenarioRepository.js';
 import { isUniqueViolation } from './uniqueViolation.js';
 
-/** A session is always loaded with its items in order, each with its scenario and answer. */
+/** The full session: its items in order, each with its scenario and answer. */
 const withItems = {
   items: {
     orderBy: { position: 'asc' },
@@ -22,6 +22,14 @@ const withItems = {
  * (including the answer key – never send it to a learner unmapped) and the answer, if any.
  */
 export type SessionWithItems = Prisma.TrainingSessionGetPayload<{ include: typeof withItems }>;
+
+/** For scoring: the items with their answers, without the scenarios. */
+const withAnswers = {
+  items: { include: { answer: true } },
+} satisfies Prisma.TrainingSessionInclude;
+
+/** The session with every item and its answer, if any. No scenario is loaded. */
+type SessionWithAnswers = Prisma.TrainingSessionGetPayload<{ include: typeof withAnswers }>;
 
 /** The stored result of one answer. `isCorrect` and `pointsAwarded` are calculated by the service. */
 export interface SaveAnswerInput {
@@ -83,6 +91,14 @@ export interface SessionRepository {
   createSession(userId: string, scenarioIds: string[]): Promise<SessionWithItems>;
   findSessionWithItems(sessionId: string): Promise<SessionWithItems | null>;
   /**
+   * The session for one answer: `items` holds only the item of the given scenario, with its
+   * scenario and answer, and is empty when the scenario is not part of the session. The other
+   * scenarios of the session are not read.
+   */
+  findSessionWithItemOf(sessionId: string, scenarioId: string): Promise<SessionWithItems | null>;
+  /** The session with all items and their answers, without the scenarios. */
+  findSessionWithAnswers(sessionId: string): Promise<SessionWithAnswers | null>;
+  /**
    * Stores the answer and moves the session from `created` to `in_progress`, in one
    * transaction. Throws `DuplicateAnswerError` when the item is already answered.
    */
@@ -133,6 +149,18 @@ export function createSessionRepository(
 
     findSessionWithItems(sessionId) {
       return prisma.trainingSession.findUnique({ where: { id: sessionId }, include: withItems });
+    },
+
+    findSessionWithItemOf(sessionId, scenarioId) {
+      return prisma.trainingSession.findUnique({
+        where: { id: sessionId },
+        // At most one item: a scenario is in a session once (unique session + scenario).
+        include: { items: { where: { scenarioId }, include: withItems.items.include } },
+      });
+    },
+
+    findSessionWithAnswers(sessionId) {
+      return prisma.trainingSession.findUnique({ where: { id: sessionId }, include: withAnswers });
     },
 
     async saveAnswer({ sessionId, sessionItemId, ...result }) {

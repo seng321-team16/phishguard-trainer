@@ -65,7 +65,11 @@ export interface TrainingServiceDependencies {
   selector: ScenarioSelector;
   sessions: Pick<
     SessionRepository,
-    'createSession' | 'findSessionWithItems' | 'saveAnswer' | 'markCompleted'
+    | 'createSession'
+    | 'findSessionWithItemOf'
+    | 'findSessionWithAnswers'
+    | 'saveAnswer'
+    | 'markCompleted'
   >;
   /** The clock for `completedAt`; tests pass a fixed time. */
   now?: () => Date;
@@ -100,7 +104,8 @@ export function createTrainingService({
       // 404, then 403 (FR-37, FR-36). Nothing else is read before the owner is checked, so a
       // user who is not the owner never learns the state or the scenarios of the session.
       const session = requireOwned(
-        await sessions.findSessionWithItems(sessionId),
+        // Only the item of this scenario is loaded, not every scenario of the session.
+        await sessions.findSessionWithItemOf(sessionId, input.scenarioId),
         userId,
         SESSION_NOT_FOUND_DETAIL,
       );
@@ -159,7 +164,8 @@ export function createTrainingService({
     async completeSession(userId, sessionId) {
       // 404, then 403 (AC-11.5): the state of a session is told to its owner only.
       const session = requireOwned(
-        await sessions.findSessionWithItems(sessionId),
+        // Scoring reads the answers only, so no scenario is loaded.
+        await sessions.findSessionWithAnswers(sessionId),
         userId,
         SESSION_NOT_FOUND_DETAIL,
       );
