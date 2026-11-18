@@ -11,15 +11,7 @@ import {
   type ScenarioService,
 } from '../../services/scenarioService.js';
 import { asyncHandler } from '../../utils/async-handler.js';
-
-/**
- * A paging value of the query string. The contract validator has already checked it (whole
- * number inside the range); it is a number after coercion or still the text of the query.
- */
-function pagingValue(value: unknown, fallback: number): number {
-  const parsed = typeof value === 'number' ? value : Number.parseInt(String(value), 10);
-  return Number.isSafeInteger(parsed) ? parsed : fallback;
-}
+import { pagingValue } from '../../utils/paging.js';
 
 /**
  * The five scenario operations of the admin (`/admin/scenarios`), all behind

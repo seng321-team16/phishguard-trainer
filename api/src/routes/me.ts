@@ -11,6 +11,7 @@ import {
   type ResultsService,
 } from '../services/resultsService.js';
 import { asyncHandler } from '../utils/async-handler.js';
+import { pagingValue } from '../utils/paging.js';
 import { defaultAuthService } from './auth.js';
 
 let defaultService: ResultsService | undefined;
@@ -30,15 +31,6 @@ function getDefaultResultsService(): ResultsService {
 export const defaultResultsService: ResultsService = {
   listMyResults: (userId, page) => getDefaultResultsService().listMyResults(userId, page),
 };
-
-/**
- * A paging value of the query string. The contract validator has already checked it (whole
- * number inside the range); it is a number after coercion or still the text of the query.
- */
-function pagingValue(value: unknown, fallback: number): number {
-  const parsed = typeof value === 'number' ? value : Number.parseInt(String(value), 10);
-  return Number.isSafeInteger(parsed) ? parsed : fallback;
-}
 
 /**
  * `GET /me` and `GET /me/results` behind the authentication middleware. Tests pass services
