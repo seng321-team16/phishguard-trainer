@@ -30,9 +30,9 @@ export function createContractValidator(options: ContractValidatorOptions): Requ
     apiSpec: options.apiSpec ?? OPENAPI_SPEC_PATH,
     validateApiSpec: true,
     validateRequests: {
-      // Report every invalid field in one answer (AC-01.3). Collecting all
-      // errors is safe here: bodies are capped at 100 kB and the contract
-      // bounds string lengths.
+      // Report every invalid field in one answer (AC-01.3). Bodies are capped
+      // at 100 kB, but one body can still break the contract thousands of
+      // times, so the answer lists at most MAX_FIELD_ERRORS of them.
       allErrors: true,
       allowUnknownQueryParameters: false,
       // Unknown properties are rejected, never silently dropped.
@@ -62,10 +62,18 @@ export function fieldNameOf(path: string): string {
 
 type ValidatorError = InstanceType<typeof OpenApiValidator.error.BadRequest>;
 
+/**
+ * Upper limit of `errors[]` in one 400 answer. The largest form has 11 fields;
+ * without a limit a 72 kB body with 9 000 invalid items was answered with
+ * 27 000 entries (2.3 MB).
+ */
+export const MAX_FIELD_ERRORS = 50;
+
 function toFieldErrors(error: ValidatorError): FieldError[] {
   const seen = new Set<string>();
   const fieldErrors: FieldError[] = [];
   for (const item of error.errors ?? []) {
+    if (fieldErrors.length >= MAX_FIELD_ERRORS) break;
     const entry = { field: fieldNameOf(item.path), message: item.message };
     const key = `${entry.field}\u0000${entry.message}`;
     if (!seen.has(key)) {
