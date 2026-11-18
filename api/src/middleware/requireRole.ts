@@ -1,12 +1,11 @@
 import type { RequestHandler } from 'express';
-import { ForbiddenError, UnauthorizedError } from '../errors/index.js';
+import { FORBIDDEN_DETAIL, ForbiddenError, UnauthorizedError } from '../errors/index.js';
 import type { AuthUser } from '../services/tokenService.js';
-import { AUTH_REQUIRED_DETAIL } from './requireAuth.js';
 
 export type Role = AuthUser['role'];
 
 /** One text for every refused role: it does not say which role would be accepted. */
-export const FORBIDDEN_DETAIL = 'You are not allowed to do this';
+export { FORBIDDEN_DETAIL };
 
 /**
  * Builds the authorisation middleware: the request goes on only when the role
@@ -26,9 +25,7 @@ export function requireRole(...allowed: [Role, ...Role[]]): RequestHandler {
   return (req, _res, next) => {
     const user = req.user;
     if (user === undefined) {
-      next(
-        new UnauthorizedError(AUTH_REQUIRED_DETAIL, { headers: { 'WWW-Authenticate': 'Bearer' } }),
-      );
+      next(new UnauthorizedError());
       return;
     }
     if (!roles.has(user.role)) {

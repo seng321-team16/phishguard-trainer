@@ -1,6 +1,8 @@
 export {
+  AUTH_REQUIRED_DETAIL,
   BadRequestError,
   ConflictError,
+  FORBIDDEN_DETAIL,
   ForbiddenError,
   HttpError,
   NotFoundError,

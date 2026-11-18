@@ -50,22 +50,37 @@ export class BadRequestError extends HttpError {
   }
 }
 
-/** 401 – missing, expired or invalid credentials. */
+/** One text for a missing, malformed, forged and expired token: it does not say which. */
+export const AUTH_REQUIRED_DETAIL = 'Authentication is required';
+
+/** One text for every refused role and every foreign resource: it does not say why. */
+export const FORBIDDEN_DETAIL = 'You are not allowed to do this';
+
+/**
+ * 401 – missing, expired or invalid credentials. Without a `detail` it is the
+ * "authentication is required" answer of the API and carries the challenge
+ * `WWW-Authenticate: Bearer`, wherever it is thrown. With an own `detail` (a
+ * failed login) no header is added.
+ */
 export class UnauthorizedError extends HttpError {
-  constructor(
-    detail = 'Authentication is required',
-    options: Omit<HttpErrorOptions, 'detail'> = {},
-  ) {
-    super(401, 'Unauthorized', { ...options, detail });
+  constructor(detail?: string, options: Omit<HttpErrorOptions, 'detail'> = {}) {
+    super(
+      401,
+      'Unauthorized',
+      detail === undefined
+        ? {
+            ...options,
+            detail: AUTH_REQUIRED_DETAIL,
+            headers: { 'WWW-Authenticate': 'Bearer', ...options.headers },
+          }
+        : { ...options, detail },
+    );
   }
 }
 
 /** 403 – authenticated, but wrong role or not the owner of the resource. */
 export class ForbiddenError extends HttpError {
-  constructor(
-    detail = 'You are not allowed to do this',
-    options: Omit<HttpErrorOptions, 'detail'> = {},
-  ) {
+  constructor(detail = FORBIDDEN_DETAIL, options: Omit<HttpErrorOptions, 'detail'> = {}) {
     super(403, 'Forbidden', { ...options, detail });
   }
 }

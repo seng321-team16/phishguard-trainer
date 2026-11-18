@@ -1,4 +1,4 @@
-import { ForbiddenError, NotFoundError } from '../errors/index.js';
+import { FORBIDDEN_DETAIL, ForbiddenError, NotFoundError } from '../errors/index.js';
 
 /** Anything that belongs to one user, for example a training session (`userId`). */
 export interface Owned {
@@ -6,7 +6,7 @@ export interface Owned {
 }
 
 /** Same text as the role check: the answer does not explain whose resource it is. */
-export const NOT_OWNER_DETAIL = 'You are not allowed to do this';
+export const NOT_OWNER_DETAIL = FORBIDDEN_DETAIL;
 
 /**
  * True when the resource belongs to the caller (`TrainingSession.isOwnedBy` in
