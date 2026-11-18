@@ -1,6 +1,13 @@
-import { Prisma } from '@prisma/client';
-import type { Answer, IndicatorCode, PrismaClient, TrainingSession, Verdict } from '@prisma/client';
+import type {
+  Answer,
+  IndicatorCode,
+  Prisma,
+  PrismaClient,
+  TrainingSession,
+  Verdict,
+} from '@prisma/client';
 import type { Page } from './scenarioRepository.js';
+import { isUniqueViolation } from './uniqueViolation.js';
 
 /** A session is always loaded with its items in order, each with its scenario and answer. */
 const withItems = {
@@ -67,10 +74,6 @@ export interface SessionRepository {
   ): Promise<boolean>;
   /** One page of the completed sessions of one user, newest first, with the total number. */
   listCompletedByUser(userId: string, page: Page): Promise<SessionPage>;
-}
-
-function isUniqueViolation(error: unknown): boolean {
-  return error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002';
 }
 
 /**

@@ -3,7 +3,11 @@ import type { Schemas } from '@phishguard/contract';
 import type { User } from '@prisma/client';
 import argon2 from 'argon2';
 import { ConflictError, UnauthorizedError } from '../errors/index.js';
-import { normalizeEmail, type UserRepository } from '../repositories/userRepository.js';
+import {
+  DuplicateUserError,
+  normalizeEmail,
+  type UserRepository,
+} from '../repositories/userRepository.js';
 import { tokenService, type TokenService } from './tokenService.js';
 
 /**
@@ -68,13 +72,6 @@ export function toProfile(user: User): UserProfile {
   };
 }
 
-/** Prisma reports a broken unique constraint with the error code P2002. */
-function isUniqueViolation(error: unknown): boolean {
-  return (
-    typeof error === 'object' && error !== null && (error as { code?: unknown }).code === 'P2002'
-  );
-}
-
 export function createAuthService({
   users,
   tokens = tokenService,
@@ -121,7 +118,7 @@ export function createAuthService({
         // Two registrations at the same moment both pass the lookup above; the
         // unique constraints of `users` stop the second one. The insert is a
         // single statement, so no partial account is left behind.
-        if (isUniqueViolation(error)) {
+        if (error instanceof DuplicateUserError) {
           throw new ConflictError(DUPLICATE_ACCOUNT_DETAIL, { cause: error });
         }
         throw error;

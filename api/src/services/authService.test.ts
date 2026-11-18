@@ -4,7 +4,11 @@ import request from 'supertest';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createApp } from '../app.js';
 import { ConflictError } from '../errors/index.js';
-import type { CreateUserInput, UserRepository } from '../repositories/userRepository.js';
+import {
+  DuplicateUserError,
+  type CreateUserInput,
+  type UserRepository,
+} from '../repositories/userRepository.js';
 import { createAuthRouter } from '../routes/auth.js';
 import { createAuthService, DUPLICATE_ACCOUNT_DETAIL, toProfile } from './authService.js';
 
@@ -151,7 +155,7 @@ describe('AuthService.register', () => {
   });
 
   it('turns a unique violation of the database (two registrations at once) into 409', async () => {
-    const uniqueViolation = Object.assign(new Error('Unique constraint failed'), { code: 'P2002' });
+    const uniqueViolation = new DuplicateUserError();
     create.mockRejectedValue(uniqueViolation);
 
     const attempt = service.register({

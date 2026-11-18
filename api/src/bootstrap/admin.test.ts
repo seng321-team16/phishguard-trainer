@@ -1,5 +1,6 @@
 import type { User } from '@prisma/client';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { DuplicateUserError } from '../repositories/userRepository.js';
 import { verifyPassword } from '../services/authService.js';
 import {
   ADMIN_PASSWORD_VARIABLE,
@@ -187,9 +188,7 @@ describe('bootstrapAdmin – refuses to start', () => {
   });
 
   it('turns a unique violation of the insert into the same refusal', async () => {
-    create.mockRejectedValue(
-      Object.assign(new Error('Unique constraint failed'), { code: 'P2002' }),
-    );
+    create.mockRejectedValue(new DuplicateUserError());
 
     await expect(run(validEnv)).rejects.toThrow(AdminBootstrapError);
     expect(close).toHaveBeenCalledOnce();

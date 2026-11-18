@@ -1,6 +1,10 @@
 import { PrismaClient } from '@prisma/client';
 import type { Logger } from '../logger.js';
-import { createUserRepository, type UserRepository } from '../repositories/userRepository.js';
+import {
+  createUserRepository,
+  DuplicateUserError,
+  type UserRepository,
+} from '../repositories/userRepository.js';
 import { hashPassword } from '../services/authService.js';
 
 /**
@@ -96,13 +100,6 @@ export function connectAdminBootstrapStore(): AdminBootstrapStore {
   };
 }
 
-/** Prisma reports a broken unique constraint with the error code P2002. */
-function isUniqueViolation(error: unknown): boolean {
-  return (
-    typeof error === 'object' && error !== null && (error as { code?: unknown }).code === 'P2002'
-  );
-}
-
 /** Throws when the values cannot become an account. Names the variable, never the value. */
 function assertUsableCredentials(username: string, password: string): void {
   if (!USERNAME_PATTERN.test(username)) {
@@ -176,7 +173,7 @@ export async function bootstrapAdmin({
     try {
       await store.users.create({ username, email, passwordHash, role: 'admin' });
     } catch (error) {
-      if (isUniqueViolation(error)) {
+      if (error instanceof DuplicateUserError) {
         // Somebody registered the name between the lookup and the insert.
         throw new AdminBootstrapError(
           `${ADMIN_USERNAME_VARIABLE} names an account that already exists and is not an admin - ` +

@@ -1,6 +1,7 @@
+import { Prisma } from '@prisma/client';
 import type { PrismaClient, User } from '@prisma/client';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { createUserRepository, normalizeEmail } from './userRepository.js';
+import { createUserRepository, DuplicateUserError, normalizeEmail } from './userRepository.js';
 
 const storedUser: User = {
   id: '3f2b8c1e-6d4a-4b7e-9c1f-2a5d8e7b6c4d',
@@ -95,11 +96,29 @@ describe('userRepository.create', () => {
     });
   });
 
-  it('lets database errors (for example a unique violation) reach the caller', async () => {
-    create.mockRejectedValue(new Error('Unique constraint failed'));
+  it('turns the unique violation of a taken username or email into DuplicateUserError', async () => {
+    const uniqueViolation = new Prisma.PrismaClientKnownRequestError('Unique constraint failed', {
+      code: 'P2002',
+      clientVersion: 'test',
+      meta: { target: ['username'] },
+    });
+    create.mockRejectedValue(uniqueViolation);
+
+    const attempt = repository.create({
+      username: 'ada',
+      email: 'ada@example.org',
+      passwordHash: 'hash',
+    });
+    await expect(attempt).rejects.toBeInstanceOf(DuplicateUserError);
+    await expect(attempt).rejects.toMatchObject({ cause: uniqueViolation });
+  });
+
+  it('lets any other database error reach the caller unchanged', async () => {
+    const failure = new Error('connection lost');
+    create.mockRejectedValue(failure);
 
     await expect(
       repository.create({ username: 'ada', email: 'ada@example.org', passwordHash: 'hash' }),
-    ).rejects.toThrow('Unique constraint failed');
+    ).rejects.toBe(failure);
   });
 });
