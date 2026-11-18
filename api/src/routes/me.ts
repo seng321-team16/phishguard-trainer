@@ -28,7 +28,7 @@ function getDefaultResultsService(): ResultsService {
 }
 
 /** The results service of the running API. */
-export const defaultResultsService: ResultsService = {
+const defaultResultsService: ResultsService = {
   listMyResults: (userId, page) => getDefaultResultsService().listMyResults(userId, page),
 };
 

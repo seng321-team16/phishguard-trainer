@@ -2,7 +2,7 @@ import type { Schemas } from '@phishguard/contract';
 import type { Request, Response } from 'express';
 import type { FieldError, HttpError } from './http-error.js';
 
-export const PROBLEM_CONTENT_TYPE = 'application/problem+json';
+const PROBLEM_CONTENT_TYPE = 'application/problem+json';
 
 /**
  * RFC 9457 problem details. The base is the `Problem` schema of the contract;
