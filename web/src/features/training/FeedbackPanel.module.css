@@ -1,9 +1,23 @@
+/*
+ * The feedback panel is the tallest card of the training screen: up to four red flags with
+ * their descriptions, the explanation and the button. It is set tighter than the verdict
+ * card (TrainingSide.module.css), so that all of it is visible without scrolling at
+ * 1366×768 for every seed scenario, with room to spare for wider fonts (NFR-09, E2E-D01).
+ * `section.panel` outweighs `.side`, whichever stylesheet is loaded first.
+ */
+section.panel {
+  /* Small text (14 px) in the panel: tighter than the 1.5 of body text, still easy to read. */
+  --feedback-line-height: 1.35;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+}
+
 /* Result banner: icon, word and sentence carry the result; the colour is an extra (P5). */
 .result {
   display: flex;
   align-items: center;
   gap: var(--space-3);
-  padding: var(--space-3);
+  padding: var(--space-2) var(--space-3);
   border-radius: var(--radius-md);
   border-left: 4px solid;
 }
@@ -105,7 +119,7 @@
 
 .flags {
   display: grid;
-  gap: var(--space-2);
+  gap: var(--space-1);
 }
 
 .flagHead {
@@ -123,12 +137,14 @@
 .flagDesc,
 .noFlags {
   font-size: var(--font-size-sm);
+  line-height: var(--feedback-line-height);
   color: var(--color-text-muted);
 }
 
 /* The explanation is scenario text: its line breaks are kept and long words wrap. */
 .explanation {
   font-size: var(--font-size-sm);
+  line-height: var(--feedback-line-height);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }

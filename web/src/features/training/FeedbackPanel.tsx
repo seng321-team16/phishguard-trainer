@@ -62,7 +62,7 @@ export function FeedbackPanel({ answer, last = false, onNext }: FeedbackPanelPro
     <section
       ref={panelRef}
       tabIndex={-1}
-      className={side.side}
+      className={`${side.side} ${styles.panel}`}
       aria-labelledby={titleId}
       data-screen="SCR-05"
       data-panel="feedback"

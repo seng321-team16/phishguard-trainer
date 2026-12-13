@@ -1,7 +1,7 @@
 /*
  * The side column of the training screen: the verdict card (SCR-04) and the feedback panel
  * (SCR-05) are the same card at the same place. TrainingPage.module.css gives it its width
- * (30rem on a laptop) and lets it scroll inside itself when it is longer than the window.
+ * (up to 36rem on a laptop) and lets it scroll inside itself when it is longer than the window.
  */
 .side {
   display: grid;
