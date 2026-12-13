@@ -32,7 +32,6 @@ describe('App', () => {
 
     it.each([
       [ROUTES.home, 'Welcome back, admin', 'SCR-03'],
-      [ROUTES.summary, 'Session complete', 'SCR-06'],
       [ROUTES.history, 'Score history', 'SCR-07'],
       [ROUTES.adminScenarios, 'Scenarios', 'SCR-08'],
       [ROUTES.adminScenarioNew, 'New scenario', 'SCR-09'],

@@ -7,6 +7,7 @@ import { ToastProvider } from './components/Toast';
 import { LoginPage } from './features/auth/LoginPage';
 import { RegisterPage } from './features/auth/RegisterPage';
 import { HomePage } from './features/training/HomePage';
+import { SummaryPage } from './features/training/SummaryPage';
 import { TrainingPage } from './features/training/TrainingPage';
 import { AppLayout } from './layout/AppLayout';
 import {
@@ -14,7 +15,6 @@ import {
   AdminScenariosPage,
   AdminStatsPage,
   HistoryPage,
-  SummaryPage,
 } from './pages/placeholders';
 import { ROUTES } from './routes';
 

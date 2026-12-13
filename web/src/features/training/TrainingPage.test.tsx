@@ -1,3 +1,4 @@
+import type { Schemas } from '@phishguard/contract';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../../App';
@@ -43,6 +44,15 @@ function message(overrides: Partial<ScenarioPublic> = {}): HTMLElement {
 
 const SESSION_ID = '33333333-3333-4333-8333-333333333333';
 const ANSWERS = `POST /sessions/${SESSION_ID}/answers`;
+/** SCR-06 completes the session when it opens (T-29); its own tests are in SummaryPage.test.tsx. */
+const COMPLETE = `POST /sessions/${SESSION_ID}/complete`;
+const RESULT: Schemas['SessionResult'] = {
+  sessionId: SESSION_ID,
+  completedAt: '2026-11-15T09:40:00.000Z',
+  totalScenarios: 1,
+  correctCount: 0,
+  score: 0,
+};
 
 /** Starts a session with these scenarios on SCR-03, which opens SCR-04. */
 async function openTraining(
@@ -353,6 +363,7 @@ describe('TrainingPage verdict and feedback (SCR-04 → SCR-05, AC-10.6)', () =>
           correctVerdict: 'legitimate',
           pointsAwarded: 0,
         }),
+      [COMPLETE]: () => jsonResponse(RESULT),
     });
     answer('Phishing');
 
@@ -384,7 +395,10 @@ describe('TrainingPage verdict and feedback (SCR-04 → SCR-05, AC-10.6)', () =>
   });
 
   it('offers the results on 409 already answered for the last scenario', async () => {
-    const { container } = await openTraining([SCENARIO], { [ANSWERS]: CONFLICT_ANSWERED });
+    const { container } = await openTraining([SCENARIO], {
+      [ANSWERS]: CONFLICT_ANSWERED,
+      [COMPLETE]: () => jsonResponse(RESULT),
+    });
 
     answer('Phishing');
 
