@@ -57,6 +57,8 @@ function TestRoutes() {
         </Route>
       </Route>
       <Route path={ROUTES.forbidden} element={<ForbiddenState />} />
+      {/* Outside the guards, so a request can still be made after the session ended. */}
+      <Route path="/unguarded" element={<Probe />} />
     </Routes>
   );
 }
@@ -184,6 +186,23 @@ describe('route guards', () => {
       expect(window.localStorage).toHaveLength(0);
       expect(window.sessionStorage).toHaveLength(0);
       expect(document.cookie).toBe('');
+    });
+
+    it('holds no token after logout: the next protected request carries no Authorization header (FR-10)', async () => {
+      const fetchMock = mockApi(LEARNER, {
+        'GET /me/results': () => jsonResponse({ items: [], total: 0 }),
+      });
+      renderWithProviders(<TestRoutes />, { route: '/unguarded', signedIn: true });
+      fireEvent.click(await screen.findByRole('button', { name: 'Load results' }));
+      await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(3));
+      expect(requestHeader(fetchMock, 2, 'Authorization')).toBe(`Bearer ${TEST_TOKEN}`);
+
+      fireEvent.click(screen.getByRole('button', { name: 'Log out' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Load results' }));
+      await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(4));
+
+      expect(String(fetchMock.mock.calls[3]?.[0])).toBe('/api/v1/me/results');
+      expect(requestHeader(fetchMock, 3, 'Authorization')).toBeUndefined();
     });
   });
 });
