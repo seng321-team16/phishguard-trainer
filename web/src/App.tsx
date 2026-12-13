@@ -4,10 +4,10 @@ import { AuthProvider } from './auth/AuthContext';
 import { PublicOnly, RequireAuth, RequireRole } from './auth/guards';
 import { ForbiddenState, NotFoundState } from './components/StateBlock';
 import { ToastProvider } from './components/Toast';
+import { LoginPage } from './features/auth/LoginPage';
 import { RegisterPage } from './features/auth/RegisterPage';
 import { AppLayout } from './layout/AppLayout';
 import { HomePage } from './pages/HomePage';
-import { LoginPage } from './pages/LoginPage';
 import {
   AdminScenarioFormPage,
   AdminScenariosPage,
