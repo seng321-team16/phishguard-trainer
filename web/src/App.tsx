@@ -4,6 +4,7 @@ import { AuthProvider } from './auth/AuthContext';
 import { PublicOnly, RequireAuth, RequireRole } from './auth/guards';
 import { ForbiddenState, NotFoundState } from './components/StateBlock';
 import { ToastProvider } from './components/Toast';
+import { RegisterPage } from './features/auth/RegisterPage';
 import { AppLayout } from './layout/AppLayout';
 import { HomePage } from './pages/HomePage';
 import { LoginPage } from './pages/LoginPage';
@@ -15,7 +16,6 @@ import {
   SummaryPage,
   TrainingPage,
 } from './pages/placeholders';
-import { RegisterPage } from './pages/RegisterPage';
 import { ROUTES } from './routes';
 
 /**
