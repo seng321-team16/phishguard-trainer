@@ -1,11 +1,17 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../../App';
 import { ROUTES } from '../../routes';
-import { jsonResponse, LEARNER, mockApi, renderWithProviders } from '../../test/helpers';
+import {
+  jsonResponse,
+  LEARNER,
+  mockApi,
+  problemResponse,
+  renderWithProviders,
+} from '../../test/helpers';
 import { ScenarioMessage } from './ScenarioMessage';
 import { SessionProgress } from './SessionProgress';
-import type { ScenarioPublic, Session } from './trainingSession';
+import type { AnswerFeedback, ScenarioPublic, Session } from './trainingSession';
 
 const SCENARIO: ScenarioPublic = {
   id: '55555555-5555-4555-8555-555555555555',
@@ -35,14 +41,23 @@ function message(overrides: Partial<ScenarioPublic> = {}): HTMLElement {
   return screen.getByRole('article');
 }
 
+const SESSION_ID = '33333333-3333-4333-8333-333333333333';
+const ANSWERS = `POST /sessions/${SESSION_ID}/answers`;
+
 /** Starts a session with these scenarios on SCR-03, which opens SCR-04. */
-async function openTraining(scenarios: ScenarioPublic[]) {
+async function openTraining(
+  scenarios: ScenarioPublic[],
+  routes: Parameters<typeof mockApi>[1] = {},
+) {
   const session: Session = {
-    id: '33333333-3333-4333-8333-333333333333',
+    id: SESSION_ID,
     startedAt: '2026-11-15T09:30:00.000Z',
     scenarios,
   };
-  const fetchMock = mockApi(LEARNER, { 'POST /sessions': () => jsonResponse(session, 201) });
+  const fetchMock = mockApi(LEARNER, {
+    'POST /sessions': () => jsonResponse(session, 201),
+    ...routes,
+  });
   const view = renderWithProviders(<App />, { route: ROUTES.home, signedIn: true });
   fireEvent.click(await screen.findByRole('button', { name: 'Start session' }));
   await screen.findByRole('article');
@@ -178,6 +193,14 @@ describe('SessionProgress', () => {
     expect(bar).toHaveAttribute('aria-valuemax', '10');
     expect(bar.firstElementChild).toHaveStyle({ width: '30%' });
   });
+
+  it('adds "– answered" while the feedback of the scenario is shown', () => {
+    render(<SessionProgress current={3} total={10} answered />);
+
+    expect(
+      screen.getByRole('progressbar', { name: 'Scenario 3 of 10 – answered' }),
+    ).toBeInTheDocument();
+  });
 });
 
 describe('TrainingPage (SCR-04)', () => {
@@ -216,6 +239,219 @@ describe('TrainingPage (SCR-04)', () => {
     expect(
       await screen.findByRole('heading', { level: 1, name: 'Welcome back, selin.kaya' }),
     ).toBeInTheDocument();
+    expect(screen.queryByRole('article')).not.toBeInTheDocument();
+  });
+});
+
+describe('TrainingPage verdict and feedback (SCR-04 → SCR-05, AC-10.6)', () => {
+  const SECOND: ScenarioPublic = {
+    id: '66666666-6666-4666-8666-666666666666',
+    subject: 'Team lunch on Friday',
+    senderName: 'Deniz Arslan',
+    senderAddress: 'deniz.arslan@example.com',
+    body: 'We meet at 12:30 in the canteen.',
+  };
+
+  const FEEDBACK: AnswerFeedback = {
+    correct: true,
+    correctVerdict: 'phishing',
+    correctIndicators: ['sender_domain_mismatch', 'urgent_language', 'mismatched_reply_to'],
+    missedIndicators: ['mismatched_reply_to'],
+    explanation: 'The sender and the reply-to address use other domains than the bank.',
+    pointsAwarded: 1,
+  };
+
+  const CONFLICT_ANSWERED = () =>
+    problemResponse(409, 'Conflict', { detail: 'This scenario has already been answered' });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  /** Chooses a verdict, ticks the named red flags and submits. */
+  function answer(verdict: 'Phishing' | 'Legitimate', flags: string[] = []) {
+    fireEvent.click(screen.getByRole('radio', { name: new RegExp(`^${verdict}`) }));
+    for (const name of flags) fireEvent.click(screen.getByRole('checkbox', { name }));
+    fireEvent.click(screen.getByRole('button', { name: 'Submit verdict' }));
+  }
+
+  function submitCalls(fetchMock: ReturnType<typeof mockApi>) {
+    return fetchMock.mock.calls.filter(([input]) => String(input).endsWith('/answers'));
+  }
+
+  it('shows the verdict card beside the message', async () => {
+    await openTraining([SCENARIO, SECOND]);
+
+    const card = screen.getByRole('region', { name: 'Your verdict' });
+    expect(within(card).getAllByRole('radio')).toHaveLength(2);
+    expect(within(card).getAllByRole('checkbox')).toHaveLength(9);
+    // Second child of the grid: the side column of the layout (T-23).
+    expect(card.previousElementSibling).toBe(screen.getByRole('article'));
+  });
+
+  it('sends the verdict with the ticked red flags and shows the feedback in place of the card', async () => {
+    const { fetchMock, container } = await openTraining([SCENARIO, SECOND], {
+      [ANSWERS]: () => jsonResponse(FEEDBACK),
+    });
+
+    answer('Phishing', ['Urgent or threatening language', 'Sender address does not match']);
+
+    const panel = await screen.findByRole('region', { name: 'Correct' });
+    const calls = submitCalls(fetchMock);
+    expect(calls).toHaveLength(1);
+    expect(calls[0]?.[1]?.method).toBe('POST');
+    expect(JSON.parse(String(calls[0]?.[1]?.body))).toEqual({
+      scenarioId: SCENARIO.id,
+      verdict: 'phishing',
+      flaggedIndicators: ['sender_domain_mismatch', 'urgent_language'],
+    });
+
+    // Same screen: the message stays, the verdict card is gone, the panel has the focus.
+    expect(container.querySelector('[data-screen="SCR-05"]')).toBe(panel);
+    expect(screen.getByRole('heading', { level: 1, name: SCENARIO.subject })).toBeVisible();
+    expect(screen.queryByRole('region', { name: 'Your verdict' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('radio')).not.toBeInTheDocument();
+    expect(panel).toHaveFocus();
+    expect(
+      screen.getByRole('progressbar', { name: 'Scenario 1 of 2 – answered' }),
+    ).toBeInTheDocument();
+
+    expect(within(panel).getByRole('status')).toHaveTextContent('This message is phishing.');
+    expect(within(panel).getByText(/you spotted 2 of 3/)).toBeInTheDocument();
+    expect(within(panel).getAllByText('You spotted it')).toHaveLength(2);
+    const missed = within(panel).getByText('You missed it').closest('li');
+    expect(missed).toHaveTextContent('Reply goes to a different address');
+    expect(missed).toHaveTextContent(
+      'Your reply would be delivered to another address than the one the message appears to come from.',
+    );
+    expect(within(panel).getByText(FEEDBACK.explanation)).toBeInTheDocument();
+  });
+
+  it('opens the next scenario with a fresh verdict card and the focus on its subject', async () => {
+    await openTraining([SCENARIO, SECOND], { [ANSWERS]: () => jsonResponse(FEEDBACK) });
+    answer('Phishing', ['Suspicious link']);
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Next scenario' }));
+
+    const subject = screen.getByRole('heading', { level: 1, name: SECOND.subject });
+    expect(subject).toHaveFocus();
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
+    expect(screen.getAllByRole('article')).toHaveLength(1);
+    expect(screen.getByRole('progressbar', { name: 'Scenario 2 of 2' })).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Correct' })).not.toBeInTheDocument();
+    for (const radio of screen.getAllByRole('radio')) expect(radio).not.toBeChecked();
+    for (const box of screen.getAllByRole('checkbox')) expect(box).not.toBeChecked();
+    expect(screen.getByRole('button', { name: 'Submit verdict' })).toBeDisabled();
+  });
+
+  it('reads See results on the last scenario and opens SCR-06', async () => {
+    const { container } = await openTraining([SCENARIO], {
+      [ANSWERS]: () =>
+        jsonResponse({
+          ...FEEDBACK,
+          correct: false,
+          correctVerdict: 'legitimate',
+          pointsAwarded: 0,
+        }),
+    });
+    answer('Phishing');
+
+    expect(await screen.findByRole('region', { name: 'Not correct' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Next scenario' })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'See results' }));
+
+    await waitFor(() => expect(container.querySelector('[data-screen="SCR-06"]')).not.toBeNull());
+  });
+
+  it('keeps the first answer on 409 already answered and goes on with the next scenario', async () => {
+    const { fetchMock } = await openTraining([SCENARIO, SECOND], { [ANSWERS]: CONFLICT_ANSWERED });
+
+    answer('Legitimate');
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: SECOND.subject }),
+    ).toBeInTheDocument();
+    const card = screen.getByRole('region', { name: 'Your verdict' });
+    expect(within(card).getByRole('status')).toHaveTextContent(
+      'You already answered this scenario. Your first answer is kept. This is the next scenario.',
+    );
+    expect(screen.getByRole('progressbar', { name: 'Scenario 2 of 2' })).toBeInTheDocument();
+    // Nothing is sent again, no feedback is invented and no technical text is shown.
+    expect(submitCalls(fetchMock)).toHaveLength(1);
+    expect(screen.queryByText(/Conflict|409/)).not.toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Submit verdict' })).toBeDisabled();
+  });
+
+  it('offers the results on 409 already answered for the last scenario', async () => {
+    const { container } = await openTraining([SCENARIO], { [ANSWERS]: CONFLICT_ANSWERED });
+
+    answer('Phishing');
+
+    expect(
+      await screen.findByText('You already answered this scenario. Your first answer is kept.'),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('radio')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'See results' }));
+    await waitFor(() => expect(container.querySelector('[data-screen="SCR-06"]')).not.toBeNull());
+  });
+
+  it('links to the score history on 409 session completed', async () => {
+    await openTraining([SCENARIO, SECOND], {
+      [ANSWERS]: () =>
+        problemResponse(409, 'Conflict', { detail: 'This session has already been completed' }),
+    });
+
+    answer('Phishing');
+
+    expect(await screen.findByText(/This session is already completed/)).toBeInTheDocument();
+    expect(
+      within(screen.getByRole('region', { name: 'Your verdict' })).getByRole('status'),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'View score history' })).toHaveAttribute(
+      'href',
+      ROUTES.history,
+    );
+    expect(screen.getByRole('heading', { level: 1, name: SCENARIO.subject })).toBeVisible();
+    expect(screen.queryByRole('radio')).not.toBeInTheDocument();
+  });
+
+  it('keeps the choice after a failed request so that it can be submitted again', async () => {
+    let attempts = 0;
+    const { fetchMock } = await openTraining([SCENARIO, SECOND], {
+      [ANSWERS]: () => {
+        attempts += 1;
+        return attempts === 1
+          ? problemResponse(500, 'Internal Server Error')
+          : jsonResponse(FEEDBACK);
+      },
+    });
+
+    answer('Phishing', ['Suspicious link']);
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Something went wrong and your verdict was not sent. Submit it again.',
+    );
+    expect(screen.queryByText(/Internal Server Error|500/)).not.toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: /^Phishing/ })).toBeChecked();
+    expect(screen.getByRole('checkbox', { name: 'Suspicious link' })).toBeChecked();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Submit verdict' }));
+
+    expect(await screen.findByRole('region', { name: 'Correct' })).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(submitCalls(fetchMock)).toHaveLength(2);
+  });
+
+  it('shows SCR-11 not found when the session or the scenario does not exist (404)', async () => {
+    await openTraining([SCENARIO], { [ANSWERS]: () => problemResponse(404, 'Not Found') });
+
+    answer('Phishing');
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'We could not find that page' }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Back to home' })).toBeInTheDocument();
     expect(screen.queryByRole('article')).not.toBeInTheDocument();
   });
 });

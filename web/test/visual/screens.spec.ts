@@ -6,12 +6,12 @@
  * - NFR-36 / AC-09.3: SCR-03 and SCR-04 do not scroll sideways at either viewport, even
  *   with long words, long addresses and long link targets.
  * - Layout of the prototype: stacked on a phone; on a laptop the screen takes the window
- *   height, only the message text scrolls, and the side column (verdict card and feedback
- *   panel, built by T-25) is 480 px wide beside the message and completely inside the
- *   window without scrolling the page (NFR-09). Until T-25 exists, a stand-in block is
- *   put into the side column to measure it.
+ *   height, only the message text scrolls, and the side column (verdict card, then the
+ *   feedback panel SCR-05, task T-25) is 480 px wide beside the message and completely
+ *   inside the window without scrolling the page or the panel (NFR-09).
  * - NFR-11 / NFR-13: the Tab key reaches every stop in reading order, each stop shows the
- *   3 px focus ring, and the message text can be scrolled with the keyboard.
+ *   3 px focus ring, the message text can be scrolled with the keyboard, and a verdict can
+ *   be chosen and submitted with the keyboard alone.
  *
  * How to run (from the repository root)
  *   npm install --no-save @playwright/test
@@ -122,6 +122,22 @@ const SESSION: Schemas['Session'] = {
   ],
 };
 
+/** The case of the UI specification (SCR-05 layout): four indicators, three lines of explanation. */
+const FEEDBACK: Schemas['AnswerFeedback'] = {
+  correct: true,
+  correctVerdict: 'phishing',
+  correctIndicators: [
+    'sender_domain_mismatch',
+    'urgent_language',
+    'suspicious_link',
+    'mismatched_reply_to',
+  ],
+  missedIndicators: ['mismatched_reply_to'],
+  explanation:
+    'The bank writes from northwindbank.example.com. The sender, the reply-to address and the link target all use other domains, and the 24-hour deadline is there to rush you.',
+  pointsAwarded: 1,
+};
+
 /* ---------- Server, browser and the mocked API ---------- */
 
 let server: ViteDevServer;
@@ -151,7 +167,7 @@ function json(route: Route, status: number, body: unknown): Promise<void> {
   });
 }
 
-/** Answers the three operations that lead to SCR-04; everything else is a 404 problem. */
+/** Answers the operations of SCR-01 … SCR-05; everything else is a 404 problem. */
 async function mockApi(context: BrowserContext): Promise<void> {
   await context.route('**/api/v1/**', (route) => {
     const request = route.request();
@@ -165,6 +181,8 @@ async function mockApi(context: BrowserContext): Promise<void> {
           : json(route, 401, { type: 'about:blank', title: 'Unauthorized', status: 401 });
       case 'POST /api/v1/sessions':
         return json(route, 201, SESSION);
+      case `POST /api/v1/sessions/${SESSION.id}/answers`:
+        return json(route, 200, FEEDBACK);
       default:
         return json(route, 404, { type: 'about:blank', title: 'Not Found', status: 404 });
     }
@@ -230,27 +248,26 @@ async function boxOf(page: Page, selector: string): Promise<Box> {
 
 const MESSAGE = '[data-screen="SCR-04"] article';
 const MESSAGE_TEXT = '[data-screen="SCR-04"] [aria-label="Message text"]';
-const SIDE = '[data-visual="side-stand-in"]';
+/** The side column: the verdict card, or the feedback panel that takes its place. */
+const SIDE = '[data-screen="SCR-04"] [data-panel]';
+const VERDICT_CARD = '[data-panel="verdict"]';
+const FEEDBACK_PANEL = '[data-panel="feedback"]';
+/** The last Tab stop of SCR-04. */
+const HELP = 'What do the red flags mean?';
 
-/**
- * Puts a block into the side column of SCR-04, where T-25 renders the verdict card and the
- * feedback panel. It is higher than any window, so the test also shows that a long panel
- * scrolls inside itself and never moves the page.
- */
-async function addSideStandIn(page: Page): Promise<void> {
-  await page.locator(MESSAGE).evaluate((message) => {
-    const side = document.createElement('section');
-    side.dataset.visual = 'side-stand-in';
-    side.setAttribute('aria-label', 'Side column (stand-in for the verdict card)');
-    side.style.cssText =
-      'background: var(--color-surface); border: 1px solid var(--color-border);' +
-      'border-radius: var(--radius-lg); padding: var(--space-4);';
-    const content = document.createElement('div');
-    content.style.height = '1200px';
-    content.textContent = 'Verdict card / feedback panel (T-25)';
-    side.append(content);
-    message.parentElement?.append(side);
-  });
+/** Chooses *Phishing*, ticks three red flags and submits; waits for the feedback panel. */
+async function submitVerdict(page: Page): Promise<void> {
+  await page.getByRole('radio', { name: /^Phishing/ }).check();
+  await page.getByRole('checkbox', { name: 'Sender address does not match' }).check();
+  await page.getByRole('checkbox', { name: 'Urgent or threatening language' }).check();
+  await page.getByRole('checkbox', { name: 'Suspicious link' }).check();
+  await page.getByRole('button', { name: 'Submit verdict' }).click();
+  await expect(page.locator(FEEDBACK_PANEL)).toBeVisible();
+}
+
+/** How many pixels of an element are hidden behind its own scrollbar; 0 means none. */
+function innerOverflow(page: Page, selector: string): Promise<number> {
+  return page.locator(selector).evaluate((element) => element.scrollHeight - element.clientHeight);
 }
 
 async function capture(page: Page, name: string): Promise<void> {
@@ -299,35 +316,42 @@ for (const viewport of [PHONE, LAPTOP]) {
       expect(message.right).toBeLessThanOrEqual(viewport.width);
       await capture(page, `SCR-04-inbox-scenario-view-${viewport.name}`);
 
-      await addSideStandIn(page);
+      // SCR-05: the feedback panel with long indicator names and descriptions.
+      await submitVerdict(page);
       expect(await horizontalOverflow(page)).toBe(0);
-      await capture(page, `SCR-04-with-side-column-${viewport.name}`);
+      const panel = await boxOf(page, FEEDBACK_PANEL);
+      expect(panel.left).toBeGreaterThanOrEqual(0);
+      expect(panel.right).toBeLessThanOrEqual(viewport.width);
+      await capture(page, `SCR-05-feedback-panel-${viewport.name}`);
       await page.context().close();
     });
 
-    test('every Tab stop shows the focus ring and the message text is reachable', async () => {
+    test('every Tab stop shows the focus ring, in reading order', async () => {
       const page = await openTraining(viewport);
-      const messageText = page.locator(MESSAGE_TEXT);
+      const help = page.locator('summary', { hasText: HELP });
       const stops: string[] = [];
-      let reachedMessageText = false;
+      let reachedEnd = false;
 
-      // The message text is the last stop of the screen. Tab moves there first, so that the
-      // next press starts a full round at the top of the page.
-      for (let presses = 0; presses < 30; presses += 1) {
+      // The disclosure of the verdict card is the last stop of the screen (the submit button
+      // is disabled until a verdict is chosen). Tab moves there first, so that the next
+      // press starts a full round at the top of the page.
+      for (let presses = 0; presses < 40; presses += 1) {
         await page.keyboard.press('Tab');
-        if (await messageText.evaluate((element) => element === document.activeElement)) break;
+        if (await help.evaluate((element) => element === document.activeElement)) break;
       }
-      await expect(messageText).toBeFocused();
+      await expect(help).toBeFocused();
 
-      for (let presses = 0; presses < 30 && !reachedMessageText; presses += 1) {
+      for (let presses = 0; presses < 40 && !reachedEnd; presses += 1) {
         await page.keyboard.press('Tab');
         const stop = await page.evaluate(() => {
           const element = document.activeElement;
           if (element === null || element === document.body) return null;
           const style = getComputedStyle(element);
           const box = element.getBoundingClientRect();
+          const label =
+            element instanceof HTMLInputElement ? element.labels?.[0]?.textContent : null;
           return {
-            name: element.getAttribute('aria-label') ?? element.textContent?.trim() ?? '',
+            name: (element.getAttribute('aria-label') ?? label ?? element.textContent ?? '').trim(),
             outlineStyle: style.outlineStyle,
             outlineWidth: Number.parseFloat(style.outlineWidth),
             outlineOffset: Number.parseFloat(style.outlineOffset),
@@ -342,18 +366,72 @@ for (const viewport of [PHONE, LAPTOP]) {
         expect(stop.outlineWidth, `focus ring of "${stop.name}"`).toBe(FOCUS_RING_WIDTH);
         expect(stop.insideWindow, `"${stop.name}" is inside the window`).toBe(true);
         if (stop.name === 'Message text') {
-          reachedMessageText = true;
           // The card clips what lies outside it: the ring must be drawn inside the region.
           expect(stop.outlineOffset).toBe(-FOCUS_RING_WIDTH);
+          await capture(page, `SCR-04-focus-message-text-${viewport.name}`);
         }
+        if (stop.name === HELP) reachedEnd = true;
       }
 
-      // Reading order: skip link, header (Home … Log out), then the message text.
+      // Reading order: skip link, header (Home … Log out), the message text, then the
+      // verdict card: the radio group (one stop), the nine red flags and the disclosure.
       expect(stops[0]).toBe('Skip to main content');
-      expect(stops).toContain('Home');
-      expect(stops).toContain('Log out');
-      expect(stops.at(-1)).toBe('Message text');
-      await capture(page, `SCR-04-focus-message-text-${viewport.name}`);
+      const order = ['Home', 'Log out', 'Message text', 'PhishingA trick to get something from me'];
+      const positions = order.map((name) => stops.indexOf(name));
+      expect(positions.every((position) => position > 0)).toBe(true);
+      expect([...positions].sort((a, b) => a - b)).toEqual(positions);
+      expect(stops.slice(-10)).toEqual([
+        'Sender address does not match',
+        'Urgent or threatening language',
+        'Suspicious link',
+        'Asks for your password or personal data',
+        'Unexpected attachment',
+        'Generic greeting',
+        'Spelling and grammar mistakes',
+        'Too good to be true',
+        'Reply goes to a different address',
+        HELP,
+      ]);
+      await page.context().close();
+    });
+
+    test('a verdict is given and the next scenario opened with the keyboard alone', async () => {
+      const page = await openTraining(viewport);
+      const phishing = page.getByRole('radio', { name: /^Phishing/ });
+      const legitimate = page.getByRole('radio', { name: /^Legitimate/ });
+
+      // Arrow keys change the verdict inside the radio group, Space ticks a red flag.
+      await phishing.focus();
+      await page.keyboard.press('ArrowRight');
+      await expect(legitimate).toBeChecked();
+      await page.keyboard.press('ArrowLeft');
+      await expect(phishing).toBeChecked();
+      await page.keyboard.press('Tab');
+      await page.keyboard.press('Space');
+      await expect(
+        page.getByRole('checkbox', { name: 'Sender address does not match' }),
+      ).toBeChecked();
+      await capture(page, `SCR-04-verdict-chosen-${viewport.name}`);
+
+      // Enter in the form submits it; the panel opens with the focus on it.
+      await page.keyboard.press('Enter');
+      const panel = page.locator(FEEDBACK_PANEL);
+      await expect(panel).toBeFocused();
+      const top = (await boxOf(page, FEEDBACK_PANEL)).top;
+      expect(top).toBeGreaterThanOrEqual(0);
+      expect(top).toBeLessThan(viewport.height);
+
+      // The button is the next stop of the Tab key and shows the focus ring.
+      await page.keyboard.press('Tab');
+      const next = page.getByRole('button', { name: 'Next scenario' });
+      await expect(next).toBeFocused();
+      expect(await next.evaluate((element) => getComputedStyle(element).outlineStyle)).toBe(
+        'solid',
+      );
+      await page.keyboard.press('Enter');
+      await expect(page.getByRole('heading', { level: 1 })).toHaveText('Team lunch on Friday');
+      await expect(page.getByRole('heading', { level: 1 })).toBeFocused();
+      await expect(page.locator(VERDICT_CARD)).toBeVisible();
       await page.context().close();
     });
   });
@@ -362,7 +440,6 @@ for (const viewport of [PHONE, LAPTOP]) {
 test.describe('phone 390×844 layout', () => {
   test('the side column is stacked below the message at full width', async () => {
     const page = await openTraining(PHONE);
-    await addSideStandIn(page);
     const message = await boxOf(page, MESSAGE);
     const side = await boxOf(page, SIDE);
 
@@ -370,10 +447,28 @@ test.describe('phone 390×844 layout', () => {
     expect(side.left).toBe(message.left);
     expect(side.width).toBe(message.width);
     // The whole message is on the page: nothing scrolls inside the card on a phone.
-    const text = await page
-      .locator(MESSAGE_TEXT)
-      .evaluate((element) => element.scrollHeight - element.clientHeight);
-    expect(text).toBe(0);
+    expect(await innerOverflow(page, MESSAGE_TEXT)).toBe(0);
+    expect(await innerOverflow(page, SIDE)).toBe(0);
+    // A checklist row is at least 44 px high (touch target).
+    const row = await boxOf(page, `${VERDICT_CARD} li:first-child label`);
+    expect(row.height).toBeGreaterThanOrEqual(44);
+    await page.context().close();
+  });
+
+  test('the feedback panel takes the place of the verdict card and is scrolled into view', async () => {
+    const page = await openTraining(PHONE);
+    await submitVerdict(page);
+    const message = await boxOf(page, MESSAGE);
+    const panel = await boxOf(page, FEEDBACK_PANEL);
+
+    await expect(page.locator(VERDICT_CARD)).toHaveCount(0);
+    expect(panel.top).toBeGreaterThanOrEqual(message.bottom);
+    expect(panel.width).toBe(message.width);
+    // The page was scrolled so that the start of the panel is on the screen.
+    expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+    expect(panel.top).toBeGreaterThanOrEqual(0);
+    expect(panel.top).toBeLessThan(PHONE.height);
+    await capture(page, 'SCR-05-feedback-panel-in-view-phone');
     await page.context().close();
   });
 });
@@ -404,7 +499,6 @@ test.describe('laptop 1366×768 layout', () => {
 
   test('the side column is beside the message and completely inside the window (NFR-09)', async () => {
     const page = await openTraining(LAPTOP);
-    await addSideStandIn(page);
     const message = await boxOf(page, MESSAGE);
     const side = await boxOf(page, SIDE);
 
@@ -425,6 +519,52 @@ test.describe('laptop 1366×768 layout', () => {
       .locator(SIDE)
       .evaluate((element) => getComputedStyle(element).overflowY);
     expect(overflowY).toBe('auto');
+    // The verdict card itself needs no scrolling: all nine red flags and the button show.
+    expect(await innerOverflow(page, SIDE)).toBe(0);
+    const submit = await boxOf(page, `${VERDICT_CARD} button[type="submit"]`);
+    expect(submit.bottom).toBeLessThanOrEqual(side.bottom);
+    await capture(page, 'SCR-04-verdict-card-laptop');
+    await page.context().close();
+  });
+
+  test('the feedback is visible without scrolling the page or the panel (NFR-09)', async () => {
+    const page = await openTraining(LAPTOP);
+    const card = await boxOf(page, SIDE);
+    await submitVerdict(page);
+    const message = await boxOf(page, MESSAGE);
+    const panel = await boxOf(page, FEEDBACK_PANEL);
+
+    // The panel is where the verdict card was; the message did not move.
+    await expect(page.locator(VERDICT_CARD)).toHaveCount(0);
+    expect(panel).toEqual(card);
+    expect(panel.width).toBe(SIDE_WIDTH);
+    expect(panel.top).toBe(message.top);
+
+    // Four indicators and three lines of explanation: nothing scrolls, the button is inside.
+    expect(await page.evaluate(() => window.scrollY)).toBe(0);
+    expect(await verticalOverflow(page)).toBe(0);
+    expect(await innerOverflow(page, FEEDBACK_PANEL)).toBe(0);
+    const next = await boxOf(page, `${FEEDBACK_PANEL} button`);
+    expect(next.bottom).toBeLessThanOrEqual(panel.bottom);
+    expect(next.bottom).toBeLessThanOrEqual(LAPTOP.height);
+    await expect(page.getByText('Scenario 1 of 2 – answered')).toBeVisible();
+    await capture(page, 'SCR-05-feedback-panel-fits-laptop');
+    await page.context().close();
+  });
+
+  test('a panel that is longer than the window scrolls inside itself, never the page', async () => {
+    // Lower than the feedback, but above the height at which the page itself starts to scroll.
+    const page = await openTraining({ name: 'laptop', width: 1366, height: 620 });
+    await submitVerdict(page);
+
+    expect(await verticalOverflow(page)).toBe(0);
+    expect(await innerOverflow(page, FEEDBACK_PANEL)).toBeGreaterThan(0);
+    // The button is reached with the keyboard: focusing it scrolls the panel.
+    await page.getByRole('button', { name: 'Next scenario' }).focus();
+    const panel = await boxOf(page, FEEDBACK_PANEL);
+    const next = await boxOf(page, `${FEEDBACK_PANEL} button`);
+    expect(next.bottom).toBeLessThanOrEqual(panel.bottom);
+    expect(await verticalOverflow(page)).toBe(0);
     await page.context().close();
   });
 

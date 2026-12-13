@@ -1,4 +1,4 @@
-import { useId } from 'react';
+import { useEffect, useId, useRef } from 'react';
 import styles from './ScenarioMessage.module.css';
 import type { ScenarioPublic } from './trainingSession';
 
@@ -24,15 +24,33 @@ function initialOf(senderName: string): string {
  * A link is two lines of text – what it says and where it really goes – with no anchor
  * element and no click or key action (FR-45, D-10).
  */
-export function ScenarioMessage({ scenario }: { scenario: ScenarioPublic }) {
+export function ScenarioMessage({
+  scenario,
+  focusSubject = false,
+}: {
+  scenario: ScenarioPublic;
+  /** Moves focus to the subject when the message opens: the next scenario after SCR-05. */
+  focusSubject?: boolean;
+}) {
   const subjectId = useId();
+  const subjectRef = useRef<HTMLHeadingElement>(null);
+
+  useEffect(() => {
+    if (focusSubject) subjectRef.current?.focus();
+  }, [focusSubject]);
+
   const linksTitleId = useId();
   const links = scenario.displayedLinks ?? [];
 
   return (
     <article className={styles.email} aria-labelledby={subjectId}>
       <header className={styles.head}>
-        <h1 id={subjectId} className={styles.subject}>
+        <h1
+          id={subjectId}
+          ref={subjectRef}
+          tabIndex={focusSubject ? -1 : undefined}
+          className={styles.subject}
+        >
           {scenario.subject}
         </h1>
         <div className={styles.from}>

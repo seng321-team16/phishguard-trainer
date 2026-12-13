@@ -4,12 +4,31 @@ import { useQuery, type QueryClient } from '@tanstack/react-query';
 export type Session = Schemas['Session'];
 export type ScenarioPublic = Schemas['ScenarioPublic'];
 
+export type Verdict = Schemas['Verdict'];
+export type AnswerFeedback = Schemas['AnswerFeedback'];
+
+/** What the learner sends for one scenario (`AnswerRequest` without the scenario id). */
+export interface VerdictChoice {
+  verdict: Verdict;
+  flaggedIndicators: Schemas['IndicatorCode'][];
+}
+
+/** One answered scenario: what the learner sent and the feedback of `submitAnswer`. */
+export interface ScenarioAnswer extends VerdictChoice {
+  feedback: AnswerFeedback;
+}
+
 /** The running training session of this browser tab. */
 export interface TrainingState {
   /** Answer of `startSession`: the scenarios without their answer keys (FR-31). */
   session: Session;
   /** Index of the scenario that is shown, starting at 0. */
   position: number;
+  /**
+   * Answers given so far, by scenario id. The contract has no operation to read feedback
+   * again, so SCR-05 and the summary (SCR-06) show what is kept here.
+   */
+  answers?: Record<string, ScenarioAnswer>;
 }
 
 const TRAINING_KEY = ['training', 'session'] as const;

@@ -3,8 +3,8 @@
  *
  * - Phone (390×844): progress, message and side column are stacked and the page scrolls.
  * - Laptop (1366×768): the screen takes exactly the height of the window below the header.
- *   The message is on the left; the side column – the verdict card and the feedback panel
- *   of T-25, the second child of `.grid` – is 30rem (480 px) wide on the right. Only the
+ *   The message is on the left; the side column – the verdict card or the feedback panel
+ *   (TrainingSide.module.css), the second child of `.grid` – is 30rem (480 px) wide on the right. Only the
  *   message text and, when it is long, the side column scroll, never the page (NFR-09).
  */
 

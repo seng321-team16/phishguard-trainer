@@ -21,6 +21,12 @@ const PATHS = {
       <path d="M12 7.5v5.5M12 16v.5" />
     </>
   ),
+  cross: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M8.5 8.5l7 7M15.5 8.5l-7 7" />
+    </>
+  ),
   warning: (
     <>
       <path d="M12 4l9 16H3z" />
