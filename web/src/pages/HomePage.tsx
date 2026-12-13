@@ -1,19 +1,13 @@
-import { useQuery } from '@tanstack/react-query';
-import { fetchHealth } from '../api/health';
+import { useAuth } from '../auth/AuthContext';
+import { PlaceholderPage } from './PlaceholderPage';
 
-/** Placeholder page of the skeleton. The real screens arrive with the app shell (T-69). */
+/** SCR-03 Home / Dashboard. The cards (start a session, last session, administration) come with the feature tasks. */
 export function HomePage() {
-  const health = useQuery({ queryKey: ['health'], queryFn: fetchHealth });
-
-  let apiStatus = 'checking…';
-  if (health.isSuccess) apiStatus = health.data.status;
-  if (health.isError) apiStatus = 'unreachable';
+  const { user } = useAuth();
 
   return (
-    <main>
-      <h1>PhishGuard Trainer</h1>
-      <p>Phishing-awareness simulator. The learner and admin screens are coming soon.</p>
-      <p role="status">API status: {apiStatus}</p>
-    </main>
+    <PlaceholderPage screenId="SCR-03" title="Home">
+      {user === null ? null : <p>You are logged in as {user.username}.</p>}
+    </PlaceholderPage>
   );
 }

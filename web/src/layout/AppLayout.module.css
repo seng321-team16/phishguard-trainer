@@ -1,0 +1,29 @@
+.skipLink {
+  position: absolute;
+  left: var(--space-2);
+  top: -10rem;
+  z-index: 30;
+  padding: var(--space-2) var(--space-4);
+  background: var(--color-surface);
+  color: var(--color-link);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-md);
+}
+
+.skipLink:focus {
+  top: var(--space-2);
+}
+
+.main {
+  max-width: calc(var(--size-content) + 2 * var(--space-5));
+  margin: 0 auto;
+  padding: var(--space-5) var(--space-4) var(--space-7);
+  display: grid;
+  gap: var(--space-5);
+}
+
+@media (min-width: 48rem) {
+  .main {
+    padding: var(--space-6) var(--space-5) var(--space-7);
+  }
+}

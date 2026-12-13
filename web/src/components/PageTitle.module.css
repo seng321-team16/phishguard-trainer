@@ -1,0 +1,10 @@
+.title {
+  font-size: var(--font-size-xl);
+  line-height: var(--line-height-tight);
+}
+
+@media (min-width: 48rem) {
+  .title {
+    font-size: var(--font-size-2xl);
+  }
+}
