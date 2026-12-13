@@ -1,4 +1,7 @@
+import type { Schemas } from '@phishguard/contract';
+import { useQueryClient } from '@tanstack/react-query';
 import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../../App';
 import { ROUTES } from '../../routes';
@@ -34,6 +37,65 @@ function fillForm(values: Partial<typeof VALID> = {}) {
 
 function submit() {
   fireEvent.click(screen.getByRole('button', { name: 'Log in' }));
+}
+
+const SESSION: Schemas['Session'] = {
+  id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+  startedAt: '2026-11-15T09:30:00.000Z',
+  scenarios: [
+    {
+      id: '55555555-5555-4555-8555-555555555555',
+      subject: 'Confirm your account today',
+      senderName: 'Northwind Bank Customer Service',
+      senderAddress: 'support@northwind-bank.account-check.test',
+      body: 'Confirm your identity within 24 hours.',
+      displayedLinks: [],
+    },
+  ],
+};
+
+/**
+ * Shows the id of the training session in the query cache at the moment of the click.
+ * It reads the cache directly: an observer (`useQuery`) that stays mounted keeps its old
+ * value after `queryClient.clear()` and would not notice what is left in the cache.
+ */
+function CacheProbe() {
+  const queryClient = useQueryClient();
+  const [cached, setCached] = useState('not read');
+  const read = () => {
+    const state = queryClient.getQueryData<{ session: { id: string } }>(['training', 'session']);
+    setCached(state?.session.id ?? 'none');
+  };
+  return (
+    <>
+      <button type="button" onClick={read}>
+        Read cache
+      </button>
+      <output data-testid="cached-session">{cached}</output>
+    </>
+  );
+}
+
+function readCachedSession(): HTMLElement {
+  fireEvent.click(screen.getByRole('button', { name: 'Read cache' }));
+  return screen.getByTestId('cached-session');
+}
+
+/** Logs in on SCR-01 and starts a session on SCR-03, so that the cache holds data of the user. */
+async function logInAndStartSession(routes: Parameters<typeof mockApi>[1] = {}) {
+  mockApi(LEARNER, { 'POST /sessions': () => jsonResponse(SESSION, 201), ...routes });
+  renderWithProviders(
+    <>
+      <App />
+      <CacheProbe />
+    </>,
+    { route: ROUTES.login },
+  );
+  fillForm();
+  submit();
+  fireEvent.click(await screen.findByRole('button', { name: 'Start session' }));
+  await screen.findByRole('article');
+  expect(readCachedSession()).toHaveTextContent(SESSION.id);
 }
 
 describe('LoginPage (SCR-01)', () => {
@@ -317,6 +379,27 @@ describe('LoginPage (SCR-01)', () => {
       submit();
       await screen.findByRole('heading', { level: 1, name: 'Welcome back, selin.kaya' });
       expect(requestHeader(fetchMock, 3, 'Authorization')).toBe('Bearer second-token');
+    });
+
+    it('removes the cached data of the user, so the next user of the tab cannot see it', async () => {
+      await logInAndStartSession();
+
+      fireEvent.click(screen.getByRole('button', { name: 'Log out' }));
+      await screen.findByRole('heading', { level: 1, name: 'Log in' });
+
+      expect(readCachedSession()).toHaveTextContent('none');
+    });
+
+    it('removes the cached data of the user also when a 401 ends the session', async () => {
+      await logInAndStartSession({
+        'GET /me/results': () => problemResponse(401, 'Unauthorized'),
+      });
+
+      fireEvent.click(screen.getByRole('link', { name: 'History' }));
+      await screen.findByRole('heading', { level: 1, name: 'Log in' });
+      expect(screen.getByText(/session has expired/)).toBeInTheDocument();
+
+      expect(readCachedSession()).toHaveTextContent('none');
     });
   });
 });
