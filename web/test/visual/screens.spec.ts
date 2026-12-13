@@ -7,7 +7,7 @@
  *   with long words, long addresses and long link targets.
  * - Layout of the prototype: stacked on a phone; on a laptop the screen takes the window
  *   height, only the message text scrolls, and the side column (verdict card, then the
- *   feedback panel SCR-05, task T-25) is 480 px wide beside the message and completely
+ *   feedback panel SCR-05, task T-25) is 576 px wide beside the message and completely
  *   inside the window without scrolling the page or the panel (NFR-09).
  * - NFR-11 / NFR-13: the Tab key reaches every stop in reading order, each stop shows the
  *   3 px focus ring, the message text can be scrolled with the keyboard, and a verdict can
@@ -16,6 +16,7 @@
  * How to run (from the repository root)
  *   npm install --no-save @playwright/test
  *   npx playwright test web/test/visual/screens.spec.ts
+ *   (or, from web/: npm run test:visual)
  *
  * The script starts its own Vite dev server and answers the API calls itself, so neither
  * the API nor a database is needed. It uses the Chromium that Playwright downloads
@@ -54,8 +55,8 @@ interface Viewport {
 const PHONE: Viewport = { name: 'phone', width: 390, height: 844 };
 const LAPTOP: Viewport = { name: 'laptop', width: 1366, height: 768 };
 
-/** Width of the side column on a laptop: 30rem (UI specification, SCR-04 layout). */
-const SIDE_WIDTH = 480;
+/** Width of the side column on a laptop: 36rem (`TrainingPage.module.css`, `min(36rem, 45%)`). */
+const SIDE_WIDTH = 576;
 /** Width and offset of the focus ring (tokens `--focus-ring-width`, `--focus-ring-offset`). */
 const FOCUS_RING_WIDTH = 3;
 
@@ -502,7 +503,7 @@ test.describe('laptop 1366×768 layout', () => {
     const message = await boxOf(page, MESSAGE);
     const side = await boxOf(page, SIDE);
 
-    // Two columns: message on the left, side column of 480 px on the right, same row.
+    // Two columns: message on the left, side column of 576 px on the right, same row.
     expect(side.width).toBe(SIDE_WIDTH);
     expect(side.left).toBeGreaterThan(message.right);
     expect(side.top).toBe(message.top);
