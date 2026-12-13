@@ -1,0 +1,79 @@
+# Continuous integration for PhishGuard Trainer (US-19).
+# Runs on every pull request and on every push to develop and main.
+# The job ids are the status-check names to require in the branch rules:
+#   lint, test, build, docker. More jobs are added as their prerequisites land.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [develop, main]
+
+# A newer run for the same pull request or branch cancels the one in progress.
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+# The pipeline only reads the repository; it never writes to it and never publishes.
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      - name: ESLint
+        run: npm run lint
+      - name: Prettier check
+        run: npm run format:check
+      - name: OpenAPI contract lint (Spectral)
+        run: npm run lint:api
+
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      - name: Unit tests
+        run: npm test
+
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      - name: Type check
+        run: npm run typecheck
+      - name: Production build
+        run: npm run build
+
+  docker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      # Both images are built from the repository root. No login, no push.
+      - name: Build the api image
+        run: docker build --file api/Dockerfile --tag phishguard-api:ci .
+      - name: Build the web image
+        run: docker build --file web/Dockerfile --tag phishguard-web:ci .
