@@ -1,0 +1,135 @@
+/* The parts of the screen are laid out by the grid of the main region. */
+.screen {
+  display: contents;
+}
+
+/* Title on the left, the primary action on the right; the action wraps below on a phone. */
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.intro {
+  margin-top: var(--space-1);
+  color: var(--color-text-muted);
+}
+
+.small {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+}
+
+/* Data table of the prototype (`card table-card`, `table table-stack`, `table-foot`). */
+.tableCard {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  overflow: hidden;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.table th {
+  text-align: left;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-bold);
+  background: var(--color-surface-muted);
+  padding: var(--space-2) var(--space-3);
+}
+
+/* Phone: each session is one block, each value with its column name in front. The
+   header row is hidden from sight only, so a screen reader still reads the columns. */
+.table thead {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}
+
+.table tr {
+  display: block;
+  padding: var(--space-3) var(--space-4);
+  border-top: 1px solid var(--color-border);
+}
+
+.table tbody tr:first-child {
+  border-top: 0;
+}
+
+.table td {
+  display: flex;
+  gap: var(--space-3);
+  padding: var(--space-1) 0;
+  vertical-align: middle;
+}
+
+.table td::before {
+  content: attr(data-label);
+  flex: none;
+  width: 5.5rem;
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+}
+
+.tableFoot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-top: 1px solid var(--color-border);
+}
+
+.paging {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+/* Looks like a disabled button but can still be reached with the Tab key. */
+.unavailable,
+.unavailable:hover {
+  background: var(--color-surface-muted);
+  border-color: var(--color-border);
+  color: var(--color-text-muted);
+  cursor: not-allowed;
+}
+
+@media (min-width: 48rem) {
+  .table thead {
+    position: static;
+    width: auto;
+    height: auto;
+    clip: auto;
+  }
+
+  .table tr {
+    display: table-row;
+    padding: 0;
+  }
+
+  .table th {
+    padding-left: var(--space-4);
+    padding-right: var(--space-4);
+  }
+
+  .table td {
+    display: table-cell;
+    padding: var(--space-3) var(--space-4);
+    border-top: 1px solid var(--color-border);
+  }
+
+  .table td::before {
+    content: none;
+  }
+}

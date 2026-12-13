@@ -5,11 +5,6 @@ import { PlaceholderPage } from './PlaceholderPage';
  * and replaces the placeholder; the route in App.tsx stays the same.
  */
 
-/** SCR-07 Score history (T-31). */
-export function HistoryPage() {
-  return <PlaceholderPage screenId="SCR-07" title="Score history" />;
-}
-
 /** SCR-08 Admin scenario list (T-35). */
 export function AdminScenariosPage() {
   return <PlaceholderPage screenId="SCR-08" title="Scenarios" />;

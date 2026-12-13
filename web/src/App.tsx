@@ -9,13 +9,9 @@ import { RegisterPage } from './features/auth/RegisterPage';
 import { HomePage } from './features/training/HomePage';
 import { SummaryPage } from './features/training/SummaryPage';
 import { TrainingPage } from './features/training/TrainingPage';
+import { HistoryPage } from './features/history/HistoryPage';
 import { AppLayout } from './layout/AppLayout';
-import {
-  AdminScenarioFormPage,
-  AdminScenariosPage,
-  AdminStatsPage,
-  HistoryPage,
-} from './pages/placeholders';
+import { AdminScenarioFormPage, AdminScenariosPage, AdminStatsPage } from './pages/placeholders';
 import { ROUTES } from './routes';
 
 /**
