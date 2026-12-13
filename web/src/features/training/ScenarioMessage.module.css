@@ -55,6 +55,7 @@
 
 .meta dd {
   min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .senderName {
@@ -73,6 +74,14 @@
   gap: var(--space-4);
   align-content: start;
   padding: var(--space-4);
+}
+
+/*
+ * The message text is a focus stop (it scrolls on a laptop). The card clips what lies
+ * outside it, so the focus ring is drawn inside the region to stay visible (NFR-13).
+ */
+.scroll:focus-visible {
+  outline-offset: calc(-1 * var(--focus-ring-width));
 }
 
 .body {
@@ -96,6 +105,7 @@
 
 .links h3 {
   font-size: var(--font-size-sm);
+  overflow-wrap: anywhere;
 }
 
 .links li {
@@ -116,7 +126,18 @@
 }
 
 @media (min-width: 48rem) {
+  /*
+   * Laptop: the card takes the height the training screen gives it; the header stays
+   * and only the message text scrolls (TrainingPage.module.css).
+   */
+  .email {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+
   .head {
+    flex: none;
     padding: var(--space-4) var(--space-5);
   }
 
@@ -130,6 +151,9 @@
   }
 
   .scroll {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
     padding: var(--space-4) var(--space-5);
   }
 }
