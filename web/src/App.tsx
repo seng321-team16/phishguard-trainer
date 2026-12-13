@@ -6,15 +6,15 @@ import { ForbiddenState, NotFoundState } from './components/StateBlock';
 import { ToastProvider } from './components/Toast';
 import { LoginPage } from './features/auth/LoginPage';
 import { RegisterPage } from './features/auth/RegisterPage';
+import { HomePage } from './features/training/HomePage';
+import { TrainingPage } from './features/training/TrainingPage';
 import { AppLayout } from './layout/AppLayout';
-import { HomePage } from './pages/HomePage';
 import {
   AdminScenarioFormPage,
   AdminScenariosPage,
   AdminStatsPage,
   HistoryPage,
   SummaryPage,
-  TrainingPage,
 } from './pages/placeholders';
 import { ROUTES } from './routes';
 

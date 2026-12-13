@@ -1,0 +1,10 @@
+/* The parts of the screen are laid out by the grid of the main region. */
+.screen {
+  display: contents;
+}
+
+/* Message first; the verdict card (T-25) follows it. The two-column laptop layout comes with T-23. */
+.grid {
+  display: grid;
+  gap: var(--space-4);
+}

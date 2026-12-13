@@ -1,0 +1,41 @@
+/* The parts of the screen are laid out by the grid of the main region. */
+.screen {
+  display: contents;
+}
+
+.intro {
+  margin-top: var(--space-1);
+  color: var(--color-text-muted);
+}
+
+.cards {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.form {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.count {
+  max-width: 14rem;
+}
+
+.muted {
+  color: var(--color-text-muted);
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+@media (min-width: 48rem) {
+  .cards {
+    grid-template-columns: 3fr 2fr;
+    align-items: start;
+  }
+}

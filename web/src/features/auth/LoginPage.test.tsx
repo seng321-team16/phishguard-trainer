@@ -98,8 +98,9 @@ describe('LoginPage (SCR-01)', () => {
 
       submit();
 
-      expect(await screen.findByRole('heading', { level: 1, name: 'Home' })).toBeInTheDocument();
-      expect(screen.getByText('You are logged in as selin.kaya.')).toBeInTheDocument();
+      expect(
+        await screen.findByRole('heading', { level: 1, name: 'Welcome back, selin.kaya' }),
+      ).toBeInTheDocument();
       expect(fetchMock).toHaveBeenCalledTimes(2);
       const [loginUrl, loginInit] = fetchMock.mock.calls[0] ?? [];
       expect(String(loginUrl)).toBe('/api/v1/auth/login');
@@ -279,7 +280,7 @@ describe('LoginPage (SCR-01)', () => {
       const fetchMock = openLogin();
       fillForm();
       submit();
-      await screen.findByRole('heading', { level: 1, name: 'Home' });
+      await screen.findByRole('heading', { level: 1, name: 'Welcome back, selin.kaya' });
       const callsBeforeLogout = fetchMock.mock.calls.length;
 
       fireEvent.click(screen.getByRole('button', { name: 'Log out' }));
@@ -305,7 +306,7 @@ describe('LoginPage (SCR-01)', () => {
       renderWithProviders(<App />, { route: ROUTES.login });
       fillForm();
       submit();
-      await screen.findByRole('heading', { level: 1, name: 'Home' });
+      await screen.findByRole('heading', { level: 1, name: 'Welcome back, selin.kaya' });
       expect(requestHeader(fetchMock, 1, 'Authorization')).toBe('Bearer first-token');
 
       fireEvent.click(screen.getByRole('button', { name: 'Log out' }));
@@ -314,7 +315,7 @@ describe('LoginPage (SCR-01)', () => {
 
       fillForm();
       submit();
-      await screen.findByRole('heading', { level: 1, name: 'Home' });
+      await screen.findByRole('heading', { level: 1, name: 'Welcome back, selin.kaya' });
       expect(requestHeader(fetchMock, 3, 'Authorization')).toBe('Bearer second-token');
     });
   });

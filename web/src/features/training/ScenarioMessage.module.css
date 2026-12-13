@@ -1,0 +1,135 @@
+.email {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  overflow: hidden;
+}
+
+.head {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.subject {
+  font-size: var(--font-size-lg);
+  line-height: var(--line-height-tight);
+  overflow-wrap: anywhere;
+}
+
+.from {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+
+.avatar {
+  width: 2.5rem;
+  height: 2.5rem;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-pill);
+  background: var(--color-primary-50);
+  color: var(--color-primary-700);
+  font-weight: var(--font-weight-bold);
+}
+
+.meta {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.meta div {
+  display: grid;
+}
+
+.meta dt {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.meta dd {
+  min-width: 0;
+}
+
+.senderName {
+  font-weight: var(--font-weight-bold);
+}
+
+/* Look-alike domains differ by one character; a monospace font makes them easier to tell apart. */
+.mono {
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-sm);
+  overflow-wrap: anywhere;
+}
+
+.scroll {
+  display: grid;
+  gap: var(--space-4);
+  align-content: start;
+  padding: var(--space-4);
+}
+
+.body {
+  display: grid;
+  gap: var(--space-3);
+  max-width: 38rem;
+}
+
+/* The body is plain text: its line breaks are kept and long words wrap. */
+.body p {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.links {
+  background: var(--color-surface-muted);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: var(--space-3);
+}
+
+.links h3 {
+  font-size: var(--font-size-sm);
+}
+
+.links li {
+  display: grid;
+  gap: 2px;
+  margin-top: var(--space-2);
+}
+
+/* Underlined like a link in a mail client, but it is text: no anchor, no pointer, no action. */
+.linkLabel {
+  text-decoration: underline;
+  overflow-wrap: anywhere;
+}
+
+.caption {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+}
+
+@media (min-width: 48rem) {
+  .head {
+    padding: var(--space-4) var(--space-5);
+  }
+
+  .meta div {
+    grid-template-columns: 4.5rem minmax(0, 1fr);
+    align-items: baseline;
+  }
+
+  .subject {
+    font-size: var(--font-size-xl);
+  }
+
+  .scroll {
+    padding: var(--space-4) var(--space-5);
+  }
+}

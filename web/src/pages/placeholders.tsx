@@ -5,11 +5,6 @@ import { PlaceholderPage } from './PlaceholderPage';
  * and replaces the placeholder; the route in App.tsx stays the same.
  */
 
-/** SCR-04 Inbox scenario view with the feedback panel SCR-05 (T-22, T-25). */
-export function TrainingPage() {
-  return <PlaceholderPage screenId="SCR-04" title="Training session" />;
-}
-
 /** SCR-06 Session summary (T-29). */
 export function SummaryPage() {
   return <PlaceholderPage screenId="SCR-06" title="Session complete" />;
