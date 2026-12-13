@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { isApiError } from '../../api/problem';
+import { retrySecondsOf, useRetryCountdown } from '../../api/useRetryCountdown';
 import { useAuth, type Credentials } from '../../auth/AuthContext';
 
 /**
@@ -18,9 +19,6 @@ export interface LoginFailure {
   retryAfterSeconds?: number;
 }
 
-/** Wait used when a 429 answer carries no usable `Retry-After` header: the length of the window (D-02). */
-export const DEFAULT_RETRY_SECONDS = 60;
-
 function toFailure(error: unknown): LoginFailure {
   if (!isApiError(error)) return { kind: 'unexpected' };
   if (error.isNetworkError) return { kind: 'network' };
@@ -30,10 +28,7 @@ function toFailure(error: unknown): LoginFailure {
     case 401:
       return { kind: 'credentials' };
     case 429:
-      return {
-        kind: 'rateLimited',
-        retryAfterSeconds: Math.max(1, error.retryAfterSeconds ?? DEFAULT_RETRY_SECONDS),
-      };
+      return { kind: 'rateLimited', retryAfterSeconds: retrySecondsOf(error) };
     default:
       return { kind: 'unexpected' };
   }
@@ -59,13 +54,7 @@ export function useLogin(): UseLogin {
   const { login } = useAuth();
   const [submitting, setSubmitting] = useState(false);
   const [failure, setFailure] = useState<LoginFailure | null>(null);
-  const [waitSeconds, setWaitSeconds] = useState(0);
-
-  useEffect(() => {
-    if (waitSeconds <= 0) return undefined;
-    const timer = setTimeout(() => setWaitSeconds((seconds) => seconds - 1), 1000);
-    return () => clearTimeout(timer);
-  }, [waitSeconds]);
+  const { waitSeconds, startWait } = useRetryCountdown();
 
   const submit = useCallback(
     async (credentials: Credentials) => {
@@ -80,13 +69,13 @@ export function useLogin(): UseLogin {
       } catch (error) {
         const result = toFailure(error);
         setFailure(result);
-        if (result.kind === 'rateLimited') setWaitSeconds(result.retryAfterSeconds ?? 0);
+        if (result.kind === 'rateLimited') startWait(result.retryAfterSeconds ?? 0);
         return result;
       } finally {
         setSubmitting(false);
       }
     },
-    [login, submitting, waitSeconds, failure],
+    [login, submitting, waitSeconds, failure, startWait],
   );
 
   return { submitting, failure, waitSeconds, submit };

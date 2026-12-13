@@ -1,7 +1,8 @@
 import type { Schemas } from '@phishguard/contract';
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useRef, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { isApiError } from '../../api/problem';
+import { retrySecondsOf, useRetryCountdown } from '../../api/useRetryCountdown';
 import { useApi } from '../../auth/AuthContext';
 import { Button } from '../../components/Button';
 import { Input } from '../../components/Input';
@@ -29,9 +30,6 @@ const EMAIL_MAX = 254;
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const PASSWORD_MIN = 12;
 const PASSWORD_MAX = 128;
-
-/** Wait used when a 429 answer carries no usable `Retry-After` header. */
-const DEFAULT_RETRY_SECONDS = 60;
 
 export const ACCOUNT_CREATED_MESSAGE = 'Account created. Log in to start.';
 
@@ -96,19 +94,13 @@ export function RegisterPage() {
   const [submitting, setSubmitting] = useState(false);
   /** Seconds of the last `Retry-After`, and how many of them are left. */
   const [retryAfter, setRetryAfter] = useState(0);
-  const [waitSeconds, setWaitSeconds] = useState(0);
+  const { waitSeconds, startWait } = useRetryCountdown();
 
   const inputs = {
     username: useRef<HTMLInputElement>(null),
     email: useRef<HTMLInputElement>(null),
     password: useRef<HTMLInputElement>(null),
   };
-
-  useEffect(() => {
-    if (waitSeconds <= 0) return undefined;
-    const timer = setTimeout(() => setWaitSeconds((seconds) => seconds - 1), 1000);
-    return () => clearTimeout(timer);
-  }, [waitSeconds]);
 
   function showFieldErrors(errors: FieldErrors) {
     setFieldErrors(errors);
@@ -168,9 +160,9 @@ export function RegisterPage() {
       setPassword('');
       setFormError('This username or email address is already in use.');
     } else if (error.status === 429) {
-      const seconds = Math.max(1, error.retryAfterSeconds ?? DEFAULT_RETRY_SECONDS);
+      const seconds = retrySecondsOf(error);
       setRetryAfter(seconds);
-      setWaitSeconds(seconds);
+      startWait(seconds);
     } else if (error.isNetworkError) {
       setFormError('We could not reach the server. Check your connection and try again.');
     } else {
