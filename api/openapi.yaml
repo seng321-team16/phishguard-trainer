@@ -8,6 +8,9 @@ info:
     Security notes: bearer-token auth, role checks on every operation, strict input validation,
     and rate limiting (HTTP 429 with Retry-After). The scenario answer key is withheld until
     an answer is submitted.
+    Besides the answers listed per operation, every operation can also answer 404 (unknown path
+    or method), 413 (body over 100 kB), 415 (body that is not `application/json`, or a missing
+    required body) and 500, all as `application/problem+json` with the `Problem` schema.
   contact:
     name: SENG 321 Team 16
     url: https://github.com/seng321-team16/phishguard-trainer
@@ -45,6 +48,7 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/Health' }
               example: { status: ok }
+        '400': { $ref: '#/components/responses/BadRequest' }
   /auth/register:
     post:
       tags: [Auth]
@@ -100,6 +104,7 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/User' }
+        '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
   /sessions:
     post:
@@ -157,11 +162,17 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '409':
-          description: Scenario already answered or session already completed
+          description: Scenario already answered, or session already completed. Both cases answer 409; clients tell them apart by the exact `detail` text of the two examples.
           content:
             application/problem+json:
               schema: { $ref: '#/components/schemas/Problem' }
-              example: { type: "about:blank", title: Conflict, status: 409, detail: "This scenario has already been answered" }
+              examples:
+                alreadyAnswered:
+                  summary: The scenario has already been answered in this session
+                  value: { type: "about:blank", title: Conflict, status: 409, detail: "This scenario has already been answered" }
+                sessionCompleted:
+                  summary: The session has already been completed
+                  value: { type: "about:blank", title: Conflict, status: 409, detail: "This session has already been completed" }
   /sessions/{sessionId}/complete:
     post:
       tags: [Training]
@@ -176,21 +187,30 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/SessionResult' }
+        '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '409':
-          description: Session already completed
+          description: Session already completed, or scenarios of the session are unanswered (D-04). Both cases answer 409; clients tell them apart by the exact `detail` text of the two examples.
           content:
             application/problem+json:
               schema: { $ref: '#/components/schemas/Problem' }
-              example: { type: "about:blank", title: Conflict, status: 409, detail: "This session has already been completed" }
+              examples:
+                alreadyCompleted:
+                  summary: The session has already been completed
+                  value: { type: "about:blank", title: Conflict, status: 409, detail: "This session has already been completed" }
+                unansweredScenarios:
+                  summary: Scenarios of the session are still unanswered (D-04)
+                  value: { type: "about:blank", title: Conflict, status: 409, detail: "This session cannot be completed because unanswered scenarios remain" }
   /me/results:
     get:
       tags: [Results]
       operationId: listMyResults
       summary: Score history of the current user (newest first)
-      description: Returns the completed sessions of the caller, newest first, one page at a time.
+      description: >-
+        Returns the completed sessions of the caller, newest first, one page at a time.
+        Each session carries its trend against the completed session directly before it (D-05).
       parameters:
         - $ref: '#/components/parameters/Limit'
         - $ref: '#/components/parameters/Offset'
@@ -205,8 +225,9 @@ paths:
                 properties:
                   items:
                     type: array
-                    items: { $ref: '#/components/schemas/SessionResult' }
+                    items: { $ref: '#/components/schemas/SessionHistoryItem' }
                   total: { type: integer, minimum: 0 }
+        '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
   /admin/scenarios:
     get:
@@ -230,6 +251,7 @@ paths:
                     type: array
                     items: { $ref: '#/components/schemas/AdminScenario' }
                   total: { type: integer, minimum: 0 }
+        '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
     post:
@@ -265,6 +287,7 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/AdminScenario' }
+        '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
@@ -295,6 +318,7 @@ paths:
       description: Removes a scenario from the library. Requires the admin role.
       responses:
         '204': { description: Deleted }
+        '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
@@ -310,6 +334,7 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Stats' }
+        '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
 components:
@@ -343,7 +368,7 @@ components:
       content:
         application/problem+json:
           schema: { $ref: '#/components/schemas/Problem' }
-          example: { type: "about:blank", title: Bad Request, status: 400, detail: "password must be at least 12 characters" }
+          example: { type: "about:blank", title: Bad Request, status: 400, detail: "The request does not match the API contract", errors: [{ field: password, message: "must NOT have fewer than 12 characters" }] }
     Unauthorized:
       description: Missing, expired or invalid credentials
       content:
@@ -394,6 +419,15 @@ components:
         title: { type: string }
         status: { type: integer }
         detail: { type: string }
+        instance: { type: string }
+        errors:
+          type: array
+          items:
+            type: object
+            required: [field, message]
+            properties:
+              field: { type: string }
+              message: { type: string }
     Role:
       type: string
       enum: [learner, admin]
@@ -495,14 +529,40 @@ components:
         difficulty: { $ref: '#/components/schemas/Difficulty' }
         explanation: { type: string, minLength: 1, maxLength: 2000 }
     AdminScenario:
-      allOf:
-        - $ref: '#/components/schemas/ScenarioInput'
-        - type: object
-          required: [id, createdAt, createdBy]
-          properties:
-            id: { type: string, format: uuid }
-            createdAt: { type: string, format: date-time }
-            createdBy: { type: string, format: uuid }
+      type: object
+      description: >-
+        A stored scenario as an admin sees it: the fields of ScenarioInput plus id and the audit
+        fields createdAt, createdBy, updatedAt and updatedBy. The fields are listed here again
+        instead of an allOf with ScenarioInput, because ScenarioInput forbids additional
+        properties and would reject the extra fields. Keep the two field lists the same.
+      required: [id, subject, senderName, senderAddress, body, isPhishing, difficulty, explanation, createdAt, createdBy, updatedAt, updatedBy]
+      properties:
+        id: { type: string, format: uuid }
+        subject: { type: string, minLength: 1, maxLength: 200 }
+        senderName: { type: string, minLength: 1, maxLength: 100 }
+        senderAddress: { type: string, minLength: 3, maxLength: 254 }
+        replyTo: { type: string, maxLength: 254 }
+        body: { type: string, minLength: 1, maxLength: 5000 }
+        displayedLinks:
+          type: array
+          maxItems: 5
+          items:
+            type: object
+            required: [label, target]
+            properties:
+              label: { type: string, maxLength: 200 }
+              target: { type: string, maxLength: 500 }
+        isPhishing: { type: boolean }
+        indicators:
+          type: array
+          items: { $ref: '#/components/schemas/IndicatorCode' }
+          uniqueItems: true
+        difficulty: { $ref: '#/components/schemas/Difficulty' }
+        explanation: { type: string, minLength: 1, maxLength: 2000 }
+        createdAt: { type: string, format: date-time }
+        createdBy: { type: string, format: uuid, description: Identifier of the admin who created the scenario }
+        updatedAt: { type: string, format: date-time, description: Time of the last change; equal to createdAt until the first update }
+        updatedBy: { type: string, format: uuid, description: Identifier of the admin who made the last change; the creator until the first update }
     Session:
       type: object
       required: [id, startedAt, scenarios]
@@ -547,6 +607,22 @@ components:
         totalScenarios: { type: integer, minimum: 1 }
         correctCount: { type: integer, minimum: 0 }
         score: { type: integer, minimum: 0, maximum: 100, description: Percentage score }
+    Trend:
+      type: string
+      enum: [improving, flat, declining]
+      description: >-
+        Score of a completed session compared with the completed session of the same user
+        directly before it (D-05): higher is improving, equal is flat, lower is declining.
+    SessionHistoryItem:
+      description: One row of the score history, a session result with its trend.
+      allOf:
+        - $ref: '#/components/schemas/SessionResult'
+        - type: object
+          properties:
+            trend:
+              allOf:
+                - $ref: '#/components/schemas/Trend'
+              description: Absent for the first completed session of the user (no trend).
     Stats:
       type: object
       required: [totalUsers, totalSessions, averageScore, hardestScenarios]

@@ -153,7 +153,7 @@ export interface paths {
         };
         /**
          * Score history of the current user (newest first)
-         * @description Returns the completed sessions of the caller, newest first, one page at a time.
+         * @description Returns the completed sessions of the caller, newest first, one page at a time. Each session carries its trend against the completed session directly before it (D-05).
          */
         get: operations["listMyResults"];
         put?: never;
@@ -252,6 +252,11 @@ export interface components {
             title: string;
             status: number;
             detail?: string;
+            instance?: string;
+            errors?: {
+                field: string;
+                message: string;
+            }[];
         };
         /** @enum {string} */
         Role: "learner" | "admin";
@@ -325,13 +330,40 @@ export interface components {
             difficulty: components["schemas"]["Difficulty"];
             explanation: string;
         };
-        AdminScenario: components["schemas"]["ScenarioInput"] & {
+        /** @description A stored scenario as an admin sees it: the fields of ScenarioInput plus id and the audit fields createdAt, createdBy, updatedAt and updatedBy. The fields are listed here again instead of an allOf with ScenarioInput, because ScenarioInput forbids additional properties and would reject the extra fields. Keep the two field lists the same. */
+        AdminScenario: {
             /** Format: uuid */
             id: string;
+            subject: string;
+            senderName: string;
+            senderAddress: string;
+            replyTo?: string;
+            body: string;
+            displayedLinks?: {
+                label: string;
+                target: string;
+            }[];
+            isPhishing: boolean;
+            indicators?: components["schemas"]["IndicatorCode"][];
+            difficulty: components["schemas"]["Difficulty"];
+            explanation: string;
             /** Format: date-time */
             createdAt: string;
-            /** Format: uuid */
+            /**
+             * Format: uuid
+             * @description Identifier of the admin who created the scenario
+             */
             createdBy: string;
+            /**
+             * Format: date-time
+             * @description Time of the last change; equal to createdAt until the first update
+             */
+            updatedAt: string;
+            /**
+             * Format: uuid
+             * @description Identifier of the admin who made the last change; the creator until the first update
+             */
+            updatedBy: string;
         };
         Session: {
             /** Format: uuid */
@@ -364,6 +396,16 @@ export interface components {
             /** @description Percentage score */
             score: number;
         };
+        /**
+         * @description Score of a completed session compared with the completed session of the same user directly before it (D-05): higher is improving, equal is flat, lower is declining.
+         * @enum {string}
+         */
+        Trend: "improving" | "flat" | "declining";
+        /** @description One row of the score history, a session result with its trend. */
+        SessionHistoryItem: components["schemas"]["SessionResult"] & {
+            /** @description Absent for the first completed session of the user (no trend). */
+            trend?: components["schemas"]["Trend"];
+        };
         Stats: {
             totalUsers: number;
             totalSessions: number;
@@ -388,7 +430,13 @@ export interface components {
                  *       "type": "about:blank",
                  *       "title": "Bad Request",
                  *       "status": 400,
-                 *       "detail": "password must be at least 12 characters"
+                 *       "detail": "The request does not match the API contract",
+                 *       "errors": [
+                 *         {
+                 *           "field": "password",
+                 *           "message": "must NOT have fewer than 12 characters"
+                 *         }
+                 *       ]
                  *     }
                  */
                 "application/problem+json": components["schemas"]["Problem"];
@@ -520,6 +568,7 @@ export interface operations {
                     "application/json": components["schemas"]["Health"];
                 };
             };
+            400: components["responses"]["BadRequest"];
         };
     };
     registerUser: {
@@ -601,6 +650,7 @@ export interface operations {
                     "application/json": components["schemas"]["User"];
                 };
             };
+            400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
         };
     };
@@ -690,20 +740,12 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
-            /** @description Scenario already answered or session already completed */
+            /** @description Scenario already answered, or session already completed. Both cases answer 409; clients tell them apart by the exact `detail` text of the two examples. */
             409: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    /**
-                     * @example {
-                     *       "type": "about:blank",
-                     *       "title": "Conflict",
-                     *       "status": 409,
-                     *       "detail": "This scenario has already been answered"
-                     *     }
-                     */
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
@@ -729,23 +771,16 @@ export interface operations {
                     "application/json": components["schemas"]["SessionResult"];
                 };
             };
+            400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
-            /** @description Session already completed */
+            /** @description Session already completed, or scenarios of the session are unanswered (D-04). Both cases answer 409; clients tell them apart by the exact `detail` text of the two examples. */
             409: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    /**
-                     * @example {
-                     *       "type": "about:blank",
-                     *       "title": "Conflict",
-                     *       "status": 409,
-                     *       "detail": "This session has already been completed"
-                     *     }
-                     */
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
@@ -770,11 +805,12 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        items: components["schemas"]["SessionResult"][];
+                        items: components["schemas"]["SessionHistoryItem"][];
                         total: number;
                     };
                 };
             };
+            400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
         };
     };
@@ -802,6 +838,7 @@ export interface operations {
                     };
                 };
             };
+            400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
         };
@@ -853,6 +890,7 @@ export interface operations {
                     "application/json": components["schemas"]["AdminScenario"];
                 };
             };
+            400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
@@ -906,6 +944,7 @@ export interface operations {
                 };
                 content?: never;
             };
+            400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
@@ -929,6 +968,7 @@ export interface operations {
                     "application/json": components["schemas"]["Stats"];
                 };
             };
+            400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
         };

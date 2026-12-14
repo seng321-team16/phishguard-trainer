@@ -4,7 +4,7 @@
 #   docker compose up --build        -> http://localhost:8080
 #   docker compose down -v           -> stops everything and deletes the database volume
 #
-# Start-up order: db (healthy) -> api (migrations, seed, server; healthy) -> web.
+# Start-up order: db (healthy) -> migrate (migrations, seed; exits) -> api (server; healthy) -> web.
 # Only the web container publishes a port; the browser reaches the API through nginx (/api/).
 # Secrets are never stored in this file or in the images: they come from .env (git-ignored).
 
@@ -31,6 +31,22 @@ services:
       start_period: 10s
       start_interval: 1s
 
+  # One-shot job: applies the migrations, loads the seed and exits (api/scripts/migrate.sh).
+  # It has its own image (target "migrate" of api/Dockerfile), so the Prisma CLI and the
+  # seed runner are not part of the API image.
+  migrate:
+    build:
+      context: .
+      dockerfile: api/Dockerfile
+      target: migrate
+    restart: 'no'
+    init: true
+    env_file:
+      - .env
+    depends_on:
+      db:
+        condition: service_healthy
+
   api:
     build:
       context: .
@@ -39,15 +55,14 @@ services:
     init: true
     env_file:
       - .env
-    # Migrations, then seed, then the server. The steps live in the start:prod script of
-    # api/package.json, so later tasks change the script and not this file.
+    # Only the server. The start:prod script lives in api/package.json.
     command: ['npm', 'run', 'start:prod']
-    volumes:
-      # The API image contains only the compiled code; the start-up script is mounted read-only.
-      - ./api/scripts/start-prod.sh:/app/api/scripts/start-prod.sh:ro
     depends_on:
       db:
         condition: service_healthy
+      # The server starts only after the migrations and the seed have ended without an error.
+      migrate:
+        condition: service_completed_successfully
     healthcheck:
       test: ['CMD-SHELL', 'wget -q -O /dev/null "http://127.0.0.1:$${PORT:-3000}/api/v1/health" || exit 1']
       interval: 10s

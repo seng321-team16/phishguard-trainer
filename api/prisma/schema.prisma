@@ -28,5 +28,152 @@ model User {
   createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
 
+  scenarios   Scenario[]
+  sessions    TrainingSession[]
+  auditEvents AuditEvent[]
+
   @@map("users")
+}
+
+/// Matches the `Difficulty` schema in api/openapi.yaml.
+enum Difficulty {
+  easy
+  medium
+  hard
+}
+
+/// Matches the `Verdict` schema in api/openapi.yaml.
+enum Verdict {
+  phishing
+  legitimate
+}
+
+/// Matches the `IndicatorCode` schema in api/openapi.yaml, which is the canonical list (D-13).
+/// Names and descriptions live in api/src/domain/indicators.ts, not in the database.
+enum IndicatorCode {
+  sender_domain_mismatch
+  urgent_language
+  suspicious_link
+  credential_request
+  unexpected_attachment
+  generic_greeting
+  spelling_grammar
+  too_good_to_be_true
+  mismatched_reply_to
+}
+
+/// Internal state of a training session (UML models, section 6). Not part of the contract.
+enum SessionStatus {
+  created
+  in_progress
+  completed
+}
+
+/// Internal: the kind of scenario change an audit event records (D-06).
+enum AuditAction {
+  create
+  update
+  delete
+}
+
+/// One fake email with its answer key (`isPhishing`, `indicators`, `explanation`).
+/// The answer key must never be sent to a learner before the answer is stored (FR-31).
+/// A scenario is never removed: delete sets `deletedAt` (soft delete), so old sessions and
+/// audit events keep a valid reference.
+model Scenario {
+  id             String          @id @default(uuid()) @db.Uuid
+  subject        String          @db.VarChar(200)
+  senderName     String          @map("sender_name") @db.VarChar(100)
+  senderAddress  String          @map("sender_address") @db.VarChar(254)
+  replyTo        String?         @map("reply_to") @db.VarChar(254)
+  body           String          @db.VarChar(5000)
+  /// 0 to 5 `{ label, target }` pairs; shape and limit are checked by the contract validator.
+  displayedLinks Json            @default("[]") @map("displayed_links")
+  isPhishing     Boolean         @map("is_phishing")
+  indicators     IndicatorCode[]
+  difficulty     Difficulty
+  explanation    String          @db.VarChar(2000)
+  createdById    String          @map("created_by") @db.Uuid
+  createdAt      DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime        @updatedAt @map("updated_at") @db.Timestamptz(3)
+  deletedAt      DateTime?       @map("deleted_at") @db.Timestamptz(3)
+
+  createdBy    User          @relation(fields: [createdById], references: [id], onDelete: Restrict)
+  sessionItems SessionItem[]
+  auditEvents  AuditEvent[]
+
+  @@index([difficulty])
+  @@map("scenarios")
+}
+
+/// One practice round of one user. `correctCount`, `score` and `completedAt` are empty until
+/// the session is completed and never change afterwards; a CHECK constraint in the migration
+/// ties them to `status = completed`.
+model TrainingSession {
+  id            String        @id @default(uuid()) @db.Uuid
+  userId        String        @map("user_id") @db.Uuid
+  status        SessionStatus @default(created)
+  scenarioCount Int           @map("scenario_count")
+  correctCount  Int?          @map("correct_count")
+  score         Int?
+  startedAt     DateTime      @default(now()) @map("started_at") @db.Timestamptz(3)
+  completedAt   DateTime?     @map("completed_at") @db.Timestamptz(3)
+
+  user  User          @relation(fields: [userId], references: [id], onDelete: Restrict)
+  items SessionItem[]
+
+  @@index([userId, completedAt])
+  @@map("training_sessions")
+}
+
+/// One scenario of a session at a fixed position (1 … scenarioCount).
+/// A scenario appears at most once per session (FR-30).
+model SessionItem {
+  id         String @id @default(uuid()) @db.Uuid
+  sessionId  String @map("session_id") @db.Uuid
+  scenarioId String @map("scenario_id") @db.Uuid
+  position   Int
+
+  session  TrainingSession @relation(fields: [sessionId], references: [id], onDelete: Restrict)
+  scenario Scenario        @relation(fields: [scenarioId], references: [id], onDelete: Restrict)
+  answer   Answer?
+
+  @@unique([sessionId, scenarioId])
+  @@unique([sessionId, position])
+  @@index([scenarioId])
+  @@map("session_items")
+}
+
+/// The verdict of the learner for one session item. `sessionItemId` is unique, so an item has
+/// at most one answer; together with the unique (session, scenario) pair of `SessionItem` this
+/// gives "one answer per scenario per session" (FR-35). Answers are never updated.
+model Answer {
+  id                String          @id @default(uuid()) @db.Uuid
+  sessionItemId     String          @unique @map("session_item_id") @db.Uuid
+  verdict           Verdict
+  flaggedIndicators IndicatorCode[] @map("flagged_indicators")
+  isCorrect         Boolean         @map("is_correct")
+  pointsAwarded     Int             @map("points_awarded")
+  answeredAt        DateTime        @default(now()) @map("answered_at") @db.Timestamptz(3)
+
+  sessionItem SessionItem @relation(fields: [sessionItemId], references: [id], onDelete: Restrict)
+
+  @@map("answers")
+}
+
+/// Record of one scenario change by an admin (D-06): who, when, what kind of change and the
+/// names of the changed fields. Field values are never stored. Never updated or deleted.
+model AuditEvent {
+  id            String      @id @default(uuid()) @db.Uuid
+  actorId       String      @map("actor_id") @db.Uuid
+  scenarioId    String      @map("scenario_id") @db.Uuid
+  action        AuditAction
+  changedFields String[]    @map("changed_fields")
+  createdAt     DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  actor    User     @relation(fields: [actorId], references: [id], onDelete: Restrict)
+  scenario Scenario @relation(fields: [scenarioId], references: [id], onDelete: Restrict)
+
+  @@index([scenarioId])
+  @@map("audit_events")
 }
