@@ -202,13 +202,14 @@ describe('ScenarioListPage (SCR-08)', () => {
       screen.getByRole('link', { name: 'Edit: Timetable change for week 12' }),
     ).toHaveAttribute('href', adminScenarioEditPath(two.id));
 
-    // Delete waits for the confirmation dialog (FR-60): shown, announced as unavailable,
-    // and a click sends nothing.
+    // Delete only opens the confirmation dialog (FR-60): a click sends nothing.
+    // The dialog itself is covered by DeleteScenarioDialog.test.tsx.
     const remove = screen.getByRole('button', { name: 'Delete: Your mailbox is almost full' });
     expect(remove).toHaveTextContent(/^Delete$/);
-    expect(remove).toHaveAttribute('aria-disabled', 'true');
+    expect(remove).not.toHaveAttribute('aria-disabled');
     const before = fetchMock.mock.calls.length;
     fireEvent.click(remove);
+    expect(screen.getByRole('alertdialog', { name: 'Delete this scenario?' })).toBeInTheDocument();
     expect(fetchMock.mock.calls).toHaveLength(before);
     expect(dataRows()).toHaveLength(2);
   });
