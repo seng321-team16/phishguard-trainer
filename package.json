@@ -1,6 +1,6 @@
 {
   "name": "phishguard-trainer",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "description": "Web-based phishing-awareness simulator (SENG 321, Team 16)",
   "license": "Apache-2.0",
@@ -24,6 +24,10 @@
     "test:coverage": "npm run test:coverage --workspaces --if-present",
     "build": "npm run build --workspaces --if-present",
     "typecheck": "npm run typecheck --workspaces --if-present",
+    "audit:prod": "npm audit --audit-level=critical --omit=dev",
+    "audit:all": "npm audit --audit-level=high",
+    "licences": "npx --yes license-checker@25.0.1 --excludePrivatePackages --json --out node_modules/.cache/phishguard/licences.json",
+    "licences:check": "node --input-type=commonjs -e \"const fs=require('fs');const d=JSON.parse(fs.readFileSync('node_modules/.cache/phishguard/licences.json','utf8'));const bad=[];const n={};for(const [p,v] of Object.entries(d)){const l=[].concat(v.licenses).join(' OR ');n[l]=(n[l]||0)+1;if(l.replace(/[()*]/g,'').split(/ OR /i).every((a)=>/\\bA?GPL/i.test(a)))bad.push(p+': '+l)}Object.entries(n).sort((a,b)=>b[1]-a[1]).forEach((e)=>console.log(e[1]+'\\t'+e[0]));if(bad.length){console.error('GPL or AGPL licence found:\\n'+bad.join('\\n'));process.exit(1)}console.log('No GPL or AGPL licence among '+Object.keys(d).length+' third-party packages.')\"",
     "gen:contract": "npm run gen -w @phishguard/contract",
     "mock:spec": "node --input-type=commonjs -e \"const fs=require('fs');fs.mkdirSync('node_modules/.cache/phishguard',{recursive:true});fs.writeFileSync('node_modules/.cache/phishguard/openapi.mock.yaml',fs.readFileSync('api/openapi.yaml','utf8').replace(/^  [/]/gm,'  /api/v1/'))\"",
     "mock": "npm run mock:spec && prism mock node_modules/.cache/phishguard/openapi.mock.yaml --port 4010"
@@ -32,13 +36,19 @@
     "@eslint/js": "^9.39.5",
     "@stoplight/prism-cli": "^5.15.11",
     "@stoplight/spectral-cli": "^6.17.1",
-    "concurrently": "^10.0.7",
+    "concurrently": "^10.1.0",
     "eslint": "^9.39.5",
-    "eslint-config-prettier": "^10.1.8",
+    "eslint-config-prettier": "^10.2.0",
     "eslint-plugin-react-hooks": "^5.2.0",
-    "globals": "^17.14.0",
-    "prettier": "^3.10.1",
+    "globals": "^17.15.0",
+    "prettier": "^3.10.2",
     "typescript": "^5.9.3",
-    "typescript-eslint": "^8.74.0"
+    "typescript-eslint": "^8.75.0"
+  },
+  "overrides": {
+    "deepmerge-ts": "^8.0.2",
+    "postman-collection": {
+      "lodash": "^4.18.1"
+    }
   }
 }

@@ -13,10 +13,14 @@ export default defineConfig({
   test: {
     environment: 'jsdom',
     setupFiles: ['./src/test/setup.ts'],
-    include: ['src/**/*.test.{ts,tsx}'],
+    // test/: cross-cutting tests that belong to no single component (T-14). Not test/visual,
+    // which holds Playwright specs (*.spec.ts).
+    include: ['src/**/*.test.{ts,tsx}', 'test/*.test.{ts,tsx}'],
     coverage: {
       provider: 'v8',
-      reporter: ['text', 'lcov'],
+      reporter: ['text', 'lcov', 'json-summary'],
+      // Sprint 3 gate: the build fails if web line coverage drops below 80%.
+      thresholds: { lines: 80 },
       // One coverage/ folder at the repository root, one sub-folder per workspace.
       reportsDirectory: '../coverage/web',
       include: ['src/**/*.{ts,tsx}'],

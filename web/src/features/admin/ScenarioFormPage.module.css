@@ -1,0 +1,253 @@
+/* The parts of the screen are laid out by the grid of the main region. */
+.screen {
+  display: contents;
+}
+
+.path,
+.hint {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+}
+
+/* Error summary of the prototype (`notice notice-danger`), with one link per invalid field. */
+.summary {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  border-left: 4px solid var(--color-danger-600);
+  background: var(--color-danger-50);
+}
+
+.summaryIcon {
+  flex: none;
+  margin-top: 2px;
+  color: var(--color-danger-700);
+}
+
+.summaryTitle {
+  font-weight: var(--font-weight-bold);
+  color: var(--color-danger-700);
+}
+
+.summary li {
+  overflow-wrap: anywhere;
+}
+
+/* Phone: one column, the preview between the links and the answer key. */
+.form {
+  display: grid;
+  gap: var(--space-5);
+}
+
+.form > * {
+  min-width: 0;
+}
+
+/* One part of the form: a card whose title is the legend of the fieldset. */
+.part {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  padding: var(--space-4);
+}
+
+.partTitle {
+  padding: 0 var(--space-2);
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-bold);
+  line-height: var(--line-height-tight);
+}
+
+.stack {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.columns {
+  display: grid;
+  gap: var(--space-4);
+  align-items: start;
+}
+
+/* A field with a character counter under it, at the right edge. */
+.counted {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.counter {
+  justify-self: end;
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+}
+
+.optional {
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-regular);
+  color: var(--color-text-muted);
+}
+
+.link {
+  display: grid;
+  gap: var(--space-2);
+}
+
+/* Look-alike domains differ by one character; a monospace font makes them easier to tell apart. */
+.mono {
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-sm);
+}
+
+.legend {
+  font-weight: var(--font-weight-medium);
+}
+
+/* The two verdicts as radio cards, as on SCR-04. */
+.choices {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-3);
+  max-width: 28rem;
+  margin: var(--space-2) 0;
+}
+
+.choice {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  cursor: pointer;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+}
+
+/* Selected: a thicker blue border and the filled radio button, never colour alone (P5). */
+.choice:has(input:checked) {
+  background: var(--color-primary-50);
+  border-color: var(--color-primary-600);
+  box-shadow: inset 0 0 0 1px var(--color-primary-600);
+}
+
+/* The card is the click target, so the card shows the focus ring of its radio button. */
+.choice:has(input:focus-visible) {
+  outline: var(--focus-ring-width) solid var(--color-focus);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.choice input,
+.check input {
+  width: 1.25rem;
+  height: 1.25rem;
+  margin: 2px 0 0;
+  flex: none;
+  accent-color: var(--color-primary-600);
+}
+
+.choiceTitle {
+  font-weight: var(--font-weight-bold);
+}
+
+/* One row of the checklist; the whole row is the click target (44 px on a phone). */
+.check {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  min-height: var(--size-control);
+  padding: var(--space-2) 0;
+  cursor: pointer;
+}
+
+.checkDescription {
+  display: block;
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+}
+
+.difficulty {
+  max-width: 14rem;
+}
+
+/* Message of a group of controls (verdict, indicators, links); a single field has its own. */
+.error {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-1);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-danger-700);
+}
+
+.errorIcon {
+  flex: none;
+  width: 1.125rem;
+  height: 1.125rem;
+  margin-top: 1px;
+}
+
+.previewInner {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.previewTitle {
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-bold);
+  line-height: var(--line-height-tight);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-3);
+}
+
+@media (min-width: 48rem) {
+  .part {
+    padding: var(--space-5);
+  }
+
+  .columns,
+  .indicators {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .indicators {
+    gap: 0 var(--space-5);
+    align-items: start;
+  }
+}
+
+/* Laptop: the form on the left, the preview beside it. It stays in view while the form scrolls. */
+@media (min-width: 64rem) {
+  .form {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    align-items: start;
+  }
+
+  .form > * {
+    grid-column: 1;
+  }
+
+  .form > .preview {
+    grid-column: 2;
+    grid-row: 1 / span 4;
+    align-self: stretch;
+  }
+
+  .previewInner {
+    position: sticky;
+    top: var(--space-4);
+  }
+
+  /* Beside the preview the form column is narrow again: one indicator per row. */
+  .indicators {
+    grid-template-columns: 1fr;
+  }
+}

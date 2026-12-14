@@ -1,0 +1,123 @@
+/* The narrow main region of the prototype (`main-narrow`, 50rem with its padding). */
+.screen {
+  width: 100%;
+  max-width: calc(50rem - 2 * var(--space-5));
+  margin: 0 auto;
+  display: grid;
+  gap: var(--space-5);
+}
+
+.intro {
+  margin-top: var(--space-1);
+  color: var(--color-text-muted);
+}
+
+.muted {
+  color: var(--color-text-muted);
+}
+
+.score {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4) var(--space-5);
+}
+
+/* The score is text, not an image (UI specification, SCR-06 accessibility). */
+.scoreFigure {
+  font-size: var(--font-size-3xl);
+  font-weight: var(--font-weight-bold);
+  line-height: 1;
+}
+
+.scoreUnit {
+  font-size: var(--font-size-lg);
+  color: var(--color-text-muted);
+  font-weight: var(--font-weight-regular);
+}
+
+.wrongList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.wrongList li {
+  padding: var(--space-3) 0;
+  border-top: 1px solid var(--color-border);
+  display: grid;
+  gap: var(--space-1);
+}
+
+.wrongList li:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+
+.wrongList li:last-child {
+  padding-bottom: 0;
+}
+
+/* The subject is scenario text: a long word must not widen the card. */
+.subject {
+  font-weight: var(--font-weight-bold);
+  overflow-wrap: anywhere;
+}
+
+.verdicts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-5);
+  margin: 0;
+  font-size: var(--font-size-sm);
+}
+
+.verdicts div {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.verdicts dt {
+  color: var(--color-text-muted);
+}
+
+.verdicts dd {
+  margin: 0;
+}
+
+/* The badge always contains the word; the colour is an extra (P5). */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-pill);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  white-space: nowrap;
+}
+
+.phishing {
+  background: var(--color-danger-50);
+  color: var(--color-danger-700);
+}
+
+.legitimate {
+  background: var(--color-success-50);
+  color: var(--color-success-700);
+}
+
+/* The explanation is scenario text: its line breaks are kept and long words wrap. */
+.explanation {
+  font-size: var(--font-size-sm);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}

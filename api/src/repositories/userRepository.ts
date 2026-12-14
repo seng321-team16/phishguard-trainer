@@ -1,4 +1,5 @@
 import type { PrismaClient, Role, User } from '@prisma/client';
+import { isUniqueViolation } from './uniqueViolation.js';
 
 /** The fields needed to store a new user. The password is already hashed by the service. */
 export interface CreateUserInput {
@@ -9,9 +10,23 @@ export interface CreateUserInput {
   role?: Role;
 }
 
+/**
+ * Thrown by `create` when the username or the email is already taken. The database rejected
+ * the insert (unique `users.username` / `users.email`), so no account was stored. It does not
+ * say which of the two is taken. Services turn this into 409.
+ */
+export class DuplicateUserError extends Error {
+  constructor(options?: ErrorOptions) {
+    super('Username or email is already in use', options);
+    this.name = 'DuplicateUserError';
+  }
+}
+
 export interface UserRepository {
+  findById(id: string): Promise<User | null>;
   findByUsername(username: string): Promise<User | null>;
   findByEmail(email: string): Promise<User | null>;
+  /** Throws `DuplicateUserError` when the username or the email is already taken. */
   create(input: CreateUserInput): Promise<User>;
 }
 
@@ -30,6 +45,10 @@ export function normalizeEmail(email: string): string {
  */
 export function createUserRepository(prisma: Pick<PrismaClient, 'user'>): UserRepository {
   return {
+    findById(id) {
+      return prisma.user.findUnique({ where: { id } });
+    },
+
     findByUsername(username) {
       return prisma.user.findUnique({ where: { username } });
     },
@@ -38,10 +57,17 @@ export function createUserRepository(prisma: Pick<PrismaClient, 'user'>): UserRe
       return prisma.user.findUnique({ where: { email: normalizeEmail(email) } });
     },
 
-    create({ username, email, passwordHash, role }) {
-      return prisma.user.create({
-        data: { username, email: normalizeEmail(email), passwordHash, role },
-      });
+    async create({ username, email, passwordHash, role }) {
+      try {
+        return await prisma.user.create({
+          data: { username, email: normalizeEmail(email), passwordHash, role },
+        });
+      } catch (error) {
+        if (isUniqueViolation(error)) {
+          throw new DuplicateUserError({ cause: error });
+        }
+        throw error;
+      }
     },
   };
 }

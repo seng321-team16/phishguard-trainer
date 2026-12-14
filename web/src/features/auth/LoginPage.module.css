@@ -1,0 +1,13 @@
+.form {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.foot {
+  text-align: center;
+}
+
+/* The error notice takes focus so that it is read out; the notice itself shows the state. */
+.notice:focus {
+  outline: none;
+}

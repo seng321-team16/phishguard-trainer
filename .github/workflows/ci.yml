@@ -1,0 +1,135 @@
+# Continuous integration for PhishGuard Trainer (US-19).
+# Runs on every pull request and on every push to develop and main.
+# The job ids are the status-check names to require in the branch rules:
+#   lint, test, build, docker, audit. More jobs are added as their prerequisites land.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [develop, main]
+
+# A newer run for the same pull request or branch cancels the one in progress.
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+# The pipeline only reads the repository; it never writes to it and never publishes.
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      - name: ESLint
+        run: npm run lint
+      - name: Prettier check
+        run: npm run format:check
+      - name: OpenAPI contract lint (Spectral)
+        run: npm run lint:api
+
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      - name: Unit tests with coverage gate
+        run: npm run test:coverage
+
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      - name: Type check
+        run: npm run typecheck
+      - name: Production build
+        run: npm run build
+
+  docker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      # Both images are built from the repository root. No login, no push.
+      - name: Build the api image
+        run: docker build --file api/Dockerfile --tag phishguard-api:ci .
+      - name: Build the web image
+        run: docker build --file web/Dockerfile --tag phishguard-web:ci .
+
+  # Dependency audit and licence check (US-22, T-49).
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      # The job only reads package metadata, so no install script has to run.
+      - name: Install dependencies
+        run: npm ci --ignore-scripts
+      # Gate: fails on a critical advisory in a dependency that ships in the
+      # api or web image.
+      - name: npm audit of the production dependencies (gate, no critical)
+        run: npm run audit:prod
+      # Report only: the same audit including development tooling. It cannot be a gate yet,
+      # because the Prism mock server pulls an old @faker-js/faker through
+      # postman-collection and no compatible fixed version exists. Prism runs only on a
+      # developer machine and is in neither image.
+      - name: npm audit including development tooling (report only)
+        if: ${{ !cancelled() }}
+        run: |
+          if npm run audit:all; then
+            echo "No high or critical advisory, development tooling included."
+          else
+            echo "::warning title=npm audit (development tooling)::High or critical advisories in development-only dependencies, see the log of this step."
+          fi
+      - name: Generate the licence list (license-checker)
+        if: ${{ !cancelled() }}
+        run: npm run licences
+      # Gate: fails when a package is only available under the GPL or the AGPL. The LGPL
+      # and dual licences with a permissive choice (for example "MIT OR GPL-3.0") are accepted.
+      - name: Licence check (gate, no GPL or AGPL)
+        if: ${{ !cancelled() }}
+        run: |
+          set -o pipefail
+          {
+            echo '## Third-party licences'
+            echo ''
+            echo '```text'
+            status=0
+            npm run --silent licences:check 2>&1 || status=$?
+            echo '```'
+            exit $status
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Upload the licence list
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: licences
+          path: node_modules/.cache/phishguard/licences.json
+          if-no-files-found: warn
+          retention-days: 14

@@ -26,14 +26,23 @@ RUN if [ -f api/prisma/schema.prisma ]; then \
 
 RUN npm run build --workspace @phishguard/api
 
-# Drop devDependencies; what is left is exactly what the runtime stage needs.
+# Drop devDependencies. What is left serves two jobs: the server, and the migration and
+# seed that run once before it (Prisma CLI and tsx, which no request ever uses).
 RUN npm prune --omit=dev --workspace @phishguard/api --workspace @phishguard/contract --include-workspace-root \
  && mkdir -p api/node_modules
 
-# ---------- runtime stage: production dependencies and compiled code only ----------
-FROM node:20-alpine AS runtime
-ENV NODE_ENV=production \
-    PORT=3000
+# ---------- server-deps stage: the production dependencies without the migration tools ----------
+FROM build AS server-deps
+# Removes the Prisma CLI, tsx and everything only they need. @prisma/client and the
+# generated client (node_modules/.prisma) stay: the server queries the database with them.
+# --omit=peer: @prisma/client names the CLI as an optional peer, which would keep it installed.
+RUN npm uninstall --omit=dev --omit=peer --ignore-scripts --no-audit --no-fund --workspace @phishguard/api prisma tsx \
+ && mkdir -p api/node_modules
+
+# ---------- migrate stage: one-shot job that prepares the database ----------
+# Build it with `--target migrate`. Compose runs it as the service "migrate" before "api".
+FROM node:20-alpine AS migrate
+ENV NODE_ENV=production
 WORKDIR /app
 
 COPY --from=build --chown=node:node /app/package.json ./
@@ -41,9 +50,31 @@ COPY --from=build --chown=node:node /app/node_modules node_modules
 COPY --from=build --chown=node:node /app/packages/contract packages/contract
 COPY --from=build --chown=node:node /app/api/package.json api/
 COPY --from=build --chown=node:node /app/api/node_modules api/node_modules
-COPY --from=build --chown=node:node /app/api/dist api/dist
-# Schema, migrations and seed: `prisma migrate deploy` and `prisma db seed` run at start-up.
+# Schema, migrations and seed, and the script that applies them.
 COPY --from=build --chown=node:node /app/api/prisma api/prisma
+COPY --from=build --chown=node:node /app/api/scripts/migrate.sh api/scripts/migrate.sh
+
+USER node
+WORKDIR /app/api
+
+# DATABASE_URL is passed at run time, never baked in.
+CMD ["sh", "scripts/migrate.sh"]
+
+# ---------- runtime stage: what the server needs and the compiled code only ----------
+# The last stage, so a build without --target produces the API image.
+FROM node:20-alpine AS runtime
+ENV NODE_ENV=production \
+    PORT=3000
+WORKDIR /app
+
+COPY --from=build --chown=node:node /app/package.json ./
+COPY --from=server-deps --chown=node:node /app/node_modules node_modules
+COPY --from=build --chown=node:node /app/packages/contract packages/contract
+COPY --from=build --chown=node:node /app/api/package.json api/
+COPY --from=server-deps --chown=node:node /app/api/node_modules api/node_modules
+COPY --from=build --chown=node:node /app/api/dist api/dist
+# The contract: requests are validated against it at run time.
+COPY --from=build --chown=node:node /app/api/openapi.yaml api/openapi.yaml
 
 # Non-root: the official image ships an unprivileged "node" user (uid 1000).
 USER node

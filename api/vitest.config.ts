@@ -3,10 +3,13 @@ import { defineConfig } from 'vitest/config';
 export default defineConfig({
   test: {
     environment: 'node',
-    include: ['src/**/*.test.ts'],
+    // prisma/: the seed data has its own validation test (T-15).
+    include: ['src/**/*.test.ts', 'test/**/*.test.ts', 'prisma/**/*.test.ts'],
     coverage: {
       provider: 'v8',
-      reporter: ['text', 'lcov'],
+      reporter: ['text', 'lcov', 'json-summary'],
+      // Sprint 3 gate: the build fails if api line coverage drops below 80%.
+      thresholds: { lines: 80 },
       // One coverage/ folder at the repository root, one sub-folder per workspace.
       reportsDirectory: '../coverage/api',
       include: ['src/**/*.ts'],
