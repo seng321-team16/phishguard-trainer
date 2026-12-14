@@ -27,10 +27,17 @@ function initialOf(senderName: string): string {
 export function ScenarioMessage({
   scenario,
   focusSubject = false,
+  preview = false,
 }: {
   scenario: ScenarioPublic;
   /** Moves focus to the subject when the message opens: the next scenario after SCR-05. */
   focusSubject?: boolean;
+  /**
+   * The message is shown inside another screen (the preview of the admin form, SCR-09):
+   * the subject is an `h3` and not the `h1` of the page, and the message text is no focus
+   * stop because it does not scroll there.
+   */
+  preview?: boolean;
 }) {
   const subjectId = useId();
   const subjectRef = useRef<HTMLHeadingElement>(null);
@@ -41,18 +48,20 @@ export function ScenarioMessage({
 
   const linksTitleId = useId();
   const links = scenario.displayedLinks ?? [];
+  const SubjectHeading = preview ? 'h3' : 'h1';
+  const LinksHeading = preview ? 'h4' : 'h3';
 
   return (
     <article className={styles.email} aria-labelledby={subjectId}>
       <header className={styles.head}>
-        <h1
+        <SubjectHeading
           id={subjectId}
           ref={subjectRef}
           tabIndex={focusSubject ? -1 : undefined}
           className={styles.subject}
         >
           {scenario.subject}
-        </h1>
+        </SubjectHeading>
         <div className={styles.from}>
           <span className={styles.avatar} aria-hidden="true">
             {initialOf(scenario.senderName)}
@@ -77,7 +86,12 @@ export function ScenarioMessage({
         </div>
       </header>
       {/* Focusable, so that a long message can be scrolled with the keyboard (NFR-11). */}
-      <div className={styles.scroll} tabIndex={0} role="group" aria-label="Message text">
+      <div
+        className={styles.scroll}
+        tabIndex={preview ? undefined : 0}
+        role="group"
+        aria-label="Message text"
+      >
         <div className={styles.body}>
           {paragraphsOf(scenario.body).map((paragraph, index) => (
             <p key={index}>{paragraph}</p>
@@ -85,7 +99,9 @@ export function ScenarioMessage({
         </div>
         {links.length > 0 ? (
           <section className={styles.links} aria-labelledby={linksTitleId}>
-            <h3 id={linksTitleId}>Links in this message (shown as text, they cannot be opened)</h3>
+            <LinksHeading id={linksTitleId} className={styles.linksTitle}>
+              Links in this message (shown as text, they cannot be opened)
+            </LinksHeading>
             <ul>
               {links.map((link, index) => (
                 <li key={index}>

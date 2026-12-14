@@ -3,6 +3,19 @@ import type { ApiClient } from '../../api/client';
 
 export type AdminScenario = Schemas['AdminScenario'];
 
+/**
+ * Query key of the scenario library. The form (SCR-09) removes it after a save, so that
+ * SCR-08 reads the library again and the table shows the new state.
+ */
+export const SCENARIO_LIBRARY_KEY = ['admin', 'scenarios'] as const;
+
+/** State handed to SCR-08 when an edit met a 404: it shows "This scenario no longer exists." */
+export interface ScenarioListLocationState {
+  scenarioMissing: true;
+}
+
+export const SCENARIO_MISSING_MESSAGE = 'This scenario no longer exists.';
+
 /** Rows per page of the table on SCR-08. */
 export const SCENARIO_PAGE_SIZE = 20;
 

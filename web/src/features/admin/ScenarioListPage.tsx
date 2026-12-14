@@ -1,9 +1,11 @@
 import { useQuery } from '@tanstack/react-query';
 import { useState, type ReactNode } from 'react';
+import { useLocation } from 'react-router-dom';
 import { useAuth } from '../../auth/AuthContext';
 import { Button, ButtonLink } from '../../components/Button';
 import { Icon } from '../../components/Icon';
 import { Input } from '../../components/Input';
+import { Notice } from '../../components/Notice';
 import { PageTitle, useDocumentTitle } from '../../components/PageTitle';
 import { Spinner } from '../../components/Spinner';
 import { ErrorState, StateBlock } from '../../components/StateBlock';
@@ -14,9 +16,12 @@ import {
   filterScenarios,
   formatUpdatedAt,
   loadScenarioLibrary,
+  SCENARIO_LIBRARY_KEY,
+  SCENARIO_MISSING_MESSAGE,
   SCENARIO_PAGE_SIZE,
   scenarioPageRange,
   updatedByLabel,
+  type ScenarioListLocationState,
 } from './scenarioList';
 
 function NewScenarioLink() {
@@ -75,9 +80,12 @@ export function ScenarioListPage() {
   const { api, user } = useAuth();
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(0);
+  // Set by the form (SCR-09) when the scenario to edit was gone (FLOW-05 steps 5 and 6, 404).
+  const locationState = useLocation().state as Partial<ScenarioListLocationState> | null;
+  const scenarioMissing = locationState?.scenarioMissing === true;
 
   const { data, isError, isFetching, refetch } = useQuery({
-    queryKey: ['admin', 'scenarios'],
+    queryKey: SCENARIO_LIBRARY_KEY,
     queryFn: ({ signal }) => loadScenarioLibrary(api, signal),
     retry: false,
   });
@@ -243,6 +251,7 @@ export function ScenarioListPage() {
         {/* One primary action per screen (P6): the empty state brings its own. */}
         {empty && !failed ? null : <NewScenarioLink />}
       </div>
+      {scenarioMissing ? <Notice variant="info">{SCENARIO_MISSING_MESSAGE}</Notice> : null}
       {content}
     </div>
   );
