@@ -390,7 +390,9 @@ describe.skipIf(!TEST_DATABASE_URL)(
         // adminGetStats is delivered by T-45. T-09 validates every admin operation
         // implemented by its declared dependencies without importing future code.
         expect(tested).toEqual(
-          adminOperationIdsOfContract().filter((id) => id !== 'adminGetStats').sort(),
+          adminOperationIdsOfContract()
+            .filter((id) => id !== 'adminGetStats')
+            .sort(),
         );
         expect(tested).toHaveLength(5);
       });
