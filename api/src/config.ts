@@ -10,6 +10,8 @@ const envSchema = z.object({
   PORT: z.coerce.number().int().min(1).max(65535).default(3000),
   DATABASE_URL: z.string().url().optional(),
   JWT_SECRET: z.string().min(16).optional(),
+  /** The only origin CORS allows: where the web app is served (nginx in Compose). */
+  CORS_ORIGIN: z.string().url().default('http://localhost:8080'),
   LOGIN_RATE_LIMIT_PER_MINUTE: z.coerce.number().int().min(1).default(5),
 });
 
