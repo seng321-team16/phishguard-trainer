@@ -192,7 +192,7 @@ One local note: the Prettier check fails on a developer machine that still has t
 
 ### 6.3 How the team kept the checks green
 
-1. **Local gate before every commit.** A task is committed only when lint, the tests and the build pass on the working copy. This is why 43 task commits could follow each other without a correction commit: the history of Sprint 3 contains no `fix:` commit.
+1. **Local gate before every commit.** A task is committed only when lint, the tests and the build pass on the working copy. This is why 43 task commits could follow each other without a correction commit: the history of Sprint 3 contained no `fix:` commit until the fix of T-25 on 17 November (defect E2E-D01, `e0459c2`).
 2. **Tests travel with the code.** Every task that adds code adds its unit tests in the same commit (conventions, testing rules). The QA test tasks add the integration and security tests on top. The coverage therefore never fell towards the 50 % line.
 3. **The contract is checked by a machine.** Requests are validated against `api/openapi.yaml`, the web types are generated from it, and Spectral lints it in the `lint` job. A screen and an endpoint cannot drift apart without a failing check.
 4. **The gate does not depend on the database.** The integration tests add only 3 lines of coverage; the unit tests alone carry the gate, so a missing test database cannot turn it red by accident.
@@ -221,7 +221,7 @@ Proposal of the SM from the repository facts. `TODO(SM)`: confirm each row with 
 | W-3 | Quality is far above the required level: 96.38 % line coverage against a gate of 50 %, 1 405 passing tests, no failing test. | Section 6.2; coverage report. |
 | W-4 | The MVP was checked against every Must criterion on the running system, not only by tests. This found a security problem (DEV-01) that no test had found. | Acceptance walkthrough, sections 1 and 5. |
 | W-5 | No scope was lost: the two Should stories that the backlog would drop first (US-21, US-22) are delivered. | Stand-up log, section 3.3. |
-| W-6 | No correction commit was needed in Sprint 3. | Section 6.3, point 1. |
+| W-6 | No correction commit was needed in Sprint 3 until the fix of T-25 on 17 November (defect E2E-D01). | Section 6.3, point 1. |
 
 ### 7.2 What to improve
 
