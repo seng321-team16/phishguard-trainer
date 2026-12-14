@@ -1,0 +1,80 @@
+/*
+ * SCR-04 / SCR-05 training screen. One layout change at 48rem (768 px), as in the prototype:
+ *
+ * - Phone (390×844): progress, message and side column are stacked and the page scrolls.
+ * - Laptop (1366×768): the screen takes exactly the height of the window below the header.
+ *   The message is on the left; the side column – the verdict card or the feedback panel
+ *   (TrainingSide.module.css), the second child of `.grid` – is up to 36rem (576 px) wide on the
+ *   right. The screen may use 80rem (1280 px) of the window instead of the 70rem of the other
+ *   pages: the extra width goes to both columns, so the feedback wraps into fewer lines and
+ *   fits the height (NFR-09, E2E-D01). Only the message text and, in a low window, the side
+ *   column scroll, never the page.
+ */
+
+/* Phone: the parts of the screen are laid out by the grid of the main region. */
+.screen {
+  display: contents;
+}
+
+.grid {
+  display: grid;
+  gap: var(--space-4);
+}
+
+/* A grid item is never wider than its column, however long a word in it is (NFR-36). */
+.grid > * {
+  min-width: 0;
+}
+
+@media (min-width: 48rem) {
+  .grid {
+    gap: var(--space-5);
+  }
+
+  /*
+   * Two columns only while a side column exists, so the message alone keeps the full width.
+   * Below 1280 px of content the side column gives way (45 %) so that the message stays
+   * readable.
+   */
+  .grid:has(> :nth-child(2)) {
+    grid-template-columns: minmax(0, 1fr) min(36rem, 45%);
+  }
+
+  /* A browser without `:has()` keeps the stacked layout and a page that scrolls. */
+  @supports selector(:has(*)) {
+    /*
+     * Less padding around the screen than on other pages and a wider content column: height
+     * and width go to the message and the feedback.
+     */
+    main:has(> .screen) {
+      max-width: calc(80rem + 2 * var(--space-5));
+      padding-top: var(--space-3);
+      padding-bottom: var(--space-3);
+    }
+
+    .screen {
+      display: grid;
+      grid-template-rows: auto minmax(0, 1fr);
+      gap: var(--space-2);
+      /* Window minus page header minus the padding of the main region. */
+      height: calc(100vh - var(--size-header) - 2 * var(--space-3));
+      height: calc(100dvh - var(--size-header) - 2 * var(--space-3));
+      /* A very low window: the page scrolls instead of squeezing the message away. */
+      min-height: 30rem;
+    }
+
+    .grid {
+      grid-template-rows: minmax(0, 1fr);
+      min-height: 0;
+    }
+
+    .grid > * {
+      min-height: 0;
+    }
+
+    /* A side column that is longer than the window scrolls inside itself. */
+    .grid > :nth-child(2) {
+      overflow: auto;
+    }
+  }
+}
