@@ -11,9 +11,11 @@ import { createRequireAuth } from '../../src/middleware/requireAuth.js';
 import { createAuditEventRepository } from '../../src/repositories/auditEventRepository.js';
 import { createScenarioRepository } from '../../src/repositories/scenarioRepository.js';
 import { createSessionRepository } from '../../src/repositories/sessionRepository.js';
+import { createStatsRepository } from '../../src/repositories/statsRepository.js';
 import { createUserRepository } from '../../src/repositories/userRepository.js';
 import { createAdminRouter } from '../../src/routes/admin.js';
 import { createAdminScenariosRouter } from '../../src/routes/admin/scenarios.js';
+import { createAdminStatsRouter } from '../../src/routes/admin/stats.js';
 import { createAuthRouter } from '../../src/routes/auth.js';
 import { createMeRouter } from '../../src/routes/me.js';
 import { createSessionsRouter } from '../../src/routes/sessions.js';
@@ -21,6 +23,7 @@ import { createAuthService } from '../../src/services/authService.js';
 import { createResultsService } from '../../src/services/resultsService.js';
 import { createScenarioSelector } from '../../src/services/scenarioSelector.js';
 import { createScenarioService } from '../../src/services/scenarioService.js';
+import { createStatsService } from '../../src/services/statsService.js';
 import { createTokenService } from '../../src/services/tokenService.js';
 import { createTrainingService } from '../../src/services/trainingService.js';
 
@@ -95,15 +98,13 @@ interface AdminOperation {
   path: (scenarioId: string) => string;
   /** A valid request body, so the contract validator lets the request through. */
   body?: object;
-  /** What an admin gets for the same request; undefined while the operation has no handler. */
-  adminStatus?: number;
+  /** What an admin gets for the same request. */
+  adminStatus: number;
 }
 
 /**
  * Every operation under `/admin` of the contract. The first test compares this table with
  * `api/openapi.yaml`, so a new admin operation cannot be added without being tested here.
- * `adminGetStats` is implemented in the final sprint (T-38); the guard of the admin router
- * already refuses it.
  */
 const ADMIN_OPERATIONS: AdminOperation[] = [
   {
@@ -138,7 +139,7 @@ const ADMIN_OPERATIONS: AdminOperation[] = [
     path: (id) => `/admin/scenarios/${id}`,
     adminStatus: 204,
   },
-  { operationId: 'adminGetStats', method: 'get', path: () => '/admin/stats' },
+  { operationId: 'adminGetStats', method: 'get', path: () => '/admin/stats', adminStatus: 200 },
 ];
 
 /** The operationIds of all paths that start with `/admin` in `api/openapi.yaml`. */
@@ -344,6 +345,9 @@ describe.skipIf(!TEST_DATABASE_URL)(
       router.use(createSessionsRouter(trainingService, requireAuth));
       router.use(createAdminRouter(requireAuth));
       router.use(createAdminScenariosRouter(scenarioService));
+      router.use(
+        createAdminStatsRouter(createStatsService({ stats: createStatsRepository(prisma) })),
+      );
       app = createApp({ router, logger: { error: vi.fn() }, validateResponses: true });
 
       ({ id: annaId, token: annaToken } = await registerAndLogin(ANNA));
@@ -436,20 +440,17 @@ describe.skipIf(!TEST_DATABASE_URL)(
         it('lets an admin through with the same request, so the 403 comes from the role', async () => {
           const response = await callAdmin(operation, adminToken);
 
-          if (operation.adminStatus === undefined) {
-            // No handler yet (T-38): the guard still lets the admin pass.
-            expect([401, 403]).not.toContain(response.status);
-          } else {
-            expect(response.status).toBe(operation.adminStatus);
-          }
+          expect(response.status).toBe(operation.adminStatus);
         });
       });
 
-      it('refuses a learner on an /admin path that has no operation, like any other', async () => {
+      it('answers 404 to everybody on an /admin path that has no operation', async () => {
         const response = await send('get', `${API}/admin/users`, annaToken);
+        const asAdmin = await send('get', `${API}/admin/users`, adminToken);
 
-        expect([403, 404]).toContain(response.status);
+        expect(response.status).toBe(404);
         expect(response.type).toBe('application/problem+json');
+        expect(asAdmin.status).toBe(404);
       });
 
       it('gives the same 403 body for every admin operation: it does not say what exists', async () => {
