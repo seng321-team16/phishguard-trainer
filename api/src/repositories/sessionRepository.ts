@@ -1,10 +1,10 @@
-import type {
-  Answer,
-  IndicatorCode,
+import {
   Prisma,
-  PrismaClient,
-  TrainingSession,
-  Verdict,
+  type Answer,
+  type IndicatorCode,
+  type PrismaClient,
+  type TrainingSession,
+  type Verdict,
 } from '@prisma/client';
 import type { Page } from './scenarioRepository.js';
 import { isUniqueViolation } from './uniqueViolation.js';
@@ -50,10 +50,35 @@ export class DuplicateAnswerError extends Error {
   }
 }
 
+/**
+ * Thrown by `createSession` when no account has the given user id. The database rejected the
+ * insert (foreign key `training_sessions.user_id`), so nothing is stored. Services turn this
+ * into 401: the account behind a still valid token is gone.
+ */
+export class SessionUserNotFoundError extends Error {
+  constructor(readonly userId: string) {
+    super('The user of this session does not exist');
+    this.name = 'SessionUserNotFoundError';
+  }
+}
+
+/** The foreign key from `training_sessions.user_id` to `users.id` (see the migration). */
+const SESSION_USER_FOREIGN_KEY = 'training_sessions_user_id_fkey';
+
+/** Prisma reports a broken foreign key with the error code P2003 and names the constraint. */
+function isSessionUserViolation(error: unknown): boolean {
+  return (
+    error instanceof Prisma.PrismaClientKnownRequestError &&
+    error.code === 'P2003' &&
+    error.meta?.constraint === SESSION_USER_FOREIGN_KEY
+  );
+}
+
 export interface SessionRepository {
   /**
    * Creates the session (status `created`) and one item per scenario id, in the given order
    * (positions 1 … n), in one transaction. A repeated scenario id is rejected by the database.
+   * Throws `SessionUserNotFoundError` when the user does not exist.
    */
   createSession(userId: string, scenarioIds: string[]): Promise<SessionWithItems>;
   findSessionWithItems(sessionId: string): Promise<SessionWithItems | null>;
@@ -84,18 +109,26 @@ export function createSessionRepository(
   prisma: Pick<PrismaClient, 'trainingSession' | 'answer' | '$transaction'>,
 ): SessionRepository {
   return {
-    createSession(userId, scenarioIds) {
-      // A nested create is one transaction: a session without its items cannot exist.
-      return prisma.trainingSession.create({
-        data: {
-          userId,
-          scenarioCount: scenarioIds.length,
-          items: {
-            create: scenarioIds.map((scenarioId, index) => ({ scenarioId, position: index + 1 })),
+    async createSession(userId, scenarioIds) {
+      try {
+        // A nested create is one transaction: a session without its items cannot exist.
+        return await prisma.trainingSession.create({
+          data: {
+            userId,
+            scenarioCount: scenarioIds.length,
+            items: {
+              create: scenarioIds.map((scenarioId, index) => ({ scenarioId, position: index + 1 })),
+            },
           },
-        },
-        include: withItems,
-      });
+          include: withItems,
+        });
+      } catch (error) {
+        // Only the foreign key to `users`; a missing scenario stays an unexpected error.
+        if (isSessionUserViolation(error)) {
+          throw new SessionUserNotFoundError(userId);
+        }
+        throw error;
+      }
     },
 
     findSessionWithItems(sessionId) {
