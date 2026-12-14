@@ -1,0 +1,421 @@
+[
+  {
+    "subject": "Your account has been suspended - confirm within 24 hours",
+    "senderName": "Velmora Bank Security",
+    "senderAddress": "security@velmora-bank.account-check.test",
+    "body": "Dear valued customer,\n\nWe detected a problem with your Velmora Bank account and it has been SUSPENDED.\n\nYou must confirm your identity within 24 hours. If you do not act now, your account will be closed permanently and your balance will be frozen.\n\nConfirm your identity here: velmorabank.example.com/login\n\nVelmora Bank Security Team",
+    "displayedLinks": [
+      {
+        "label": "velmorabank.example.com/login",
+        "target": "http://velmora-bank.account-check.test/login"
+      }
+    ],
+    "isPhishing": true,
+    "indicators": [
+      "sender_domain_mismatch",
+      "urgent_language",
+      "suspicious_link",
+      "generic_greeting"
+    ],
+    "difficulty": "easy",
+    "explanation": "The message claims to come from Velmora Bank, but the sender address ends in velmora-bank.account-check.test and not in the bank's own domain velmorabank.example.com. The link text shows the bank's address while the real target is a different site. The 24-hour threat and the greeting \"Dear valued customer\" are there to make you act before you check."
+  },
+  {
+    "subject": "CONGRATULATION!! You are todays winner of a free laptop",
+    "senderName": "Prize Centre",
+    "senderAddress": "winner@lucky-rewards.test",
+    "body": "Dear lucky winner,\n\nCongratulation! You email adress was choosen from 2 million peoples and you has won a brand new laptop computer, completly free!\n\nTo recieve you prize we only need a small delivery fee. Please reply to this message with you full name, home adress, card number, expiry date and the 3 digit security code.\n\nPrizes are send in the same day.\n\nBest regard,\nThe Prize Centre",
+    "isPhishing": true,
+    "indicators": [
+      "credential_request",
+      "generic_greeting",
+      "spelling_grammar",
+      "too_good_to_be_true"
+    ],
+    "difficulty": "easy",
+    "explanation": "Nobody wins a laptop in a draw they never entered, so the offer is too good to be true. The message asks for full card details by e-mail, which no honest sender needs for a delivery. The many spelling mistakes and the greeting \"Dear lucky winner\" confirm that it is a mass scam."
+  },
+  {
+    "subject": "Mailbox full - your account will be deleted in 2 hours",
+    "senderName": "Tarvelo IT Helpdesk",
+    "senderAddress": "helpdesk@tarvelo-mail-support.test",
+    "body": "Hello Deniz,\n\nYour Tarvelo mailbox has reached its storage limit. It will be DELETED in 2 hours and all your messages will be lost.\n\nTo keep your mailbox, reply to this e-mail immediately with your username and your current password. Our technicians will then increase your storage.\n\nDo not ignore this warning.\n\nTarvelo IT Helpdesk",
+    "isPhishing": true,
+    "indicators": ["sender_domain_mismatch", "urgent_language", "credential_request"],
+    "difficulty": "easy",
+    "explanation": "Tarvelo staff write from tarvelo.example.com, but this message comes from tarvelo-mail-support.test. A real helpdesk never asks you to send your password by e-mail. The two-hour deadline is pressure to stop you from calling the helpdesk and asking."
+  },
+  {
+    "subject": "Invoice 7731 for your order",
+    "senderName": "Billing Department",
+    "senderAddress": "billing@invoices-online.test",
+    "body": "Dear customer,\n\nThank you for your order. Your invoice is attached to this message. Please open the attached file to see the amount and the payment details.\n\nAttachment: Invoice_7731.pdf.exe (48 KB)\n\nKind regards,\nBilling Department",
+    "isPhishing": true,
+    "indicators": ["unexpected_attachment", "generic_greeting"],
+    "difficulty": "easy",
+    "explanation": "You did not place an order, so an invoice from an unnamed billing department is unexpected. The file name ends in \".pdf.exe\", which means it is a program dressed up as a document. The greeting \"Dear customer\" shows that the sender does not know who you are."
+  },
+  {
+    "subject": "You parcel could not be deliverd",
+    "senderName": "Quillpost Delivery",
+    "senderAddress": "notice@quillpost-parcel.redelivery.test",
+    "body": "Hello,\n\nOur courier tryed to deliver you parcel today but nobody was at home. The parcel is now waiting in our depo.\n\nTo arange a new delivery you must to pay a small redelivery fee of 12.50 TL. Please use the link below in the next days.\n\nTrack your parcel\n\nThank you for chosing us.\nQuillpost Delivery - quillpost.example.org",
+    "displayedLinks": [
+      {
+        "label": "Track your parcel",
+        "target": "http://quillpost-parcel.redelivery.test/pay"
+      }
+    ],
+    "isPhishing": true,
+    "indicators": ["sender_domain_mismatch", "suspicious_link", "spelling_grammar"],
+    "difficulty": "easy",
+    "explanation": "The signature names quillpost.example.org, but the sender address and the link both point to quillpost-parcel.redelivery.test. A delivery company would not publish a notice with this many spelling mistakes. The small fee is bait to make you type your card details on the fake page."
+  },
+  {
+    "subject": "Refund of 249.90 TL is waiting for you",
+    "senderName": "Orbivo Billing",
+    "senderAddress": "refunds@orbivo-billing.test",
+    "body": "Hello Orbivo member,\n\nGood news! Our system charged your subscription twice last month and you are owed a refund of 249.90 TL.\n\nTo receive the money today, open the refund form and enter your card number, expiry date and security code so that we can send the refund to your card.\n\nClaim my refund\n\nThe Orbivo Billing Team",
+    "displayedLinks": [
+      {
+        "label": "Claim my refund",
+        "target": "http://orbivo-billing.test/refund-form"
+      }
+    ],
+    "isPhishing": true,
+    "indicators": [
+      "sender_domain_mismatch",
+      "suspicious_link",
+      "credential_request",
+      "too_good_to_be_true"
+    ],
+    "difficulty": "easy",
+    "explanation": "An unexpected refund is a classic lure, and a real refund goes back to the card that was charged without asking for its details again. The sender and the link use orbivo-billing.test, which is not the Orbivo service at orbivo.example.com. The form asks for the complete card data, including the security code."
+  },
+  {
+    "subject": "Reminder: 2 books are due on Friday",
+    "senderName": "Farrowdale Public Library",
+    "senderAddress": "library@farrowdale.example.org",
+    "body": "Dear Deniz Arslan,\n\nThis is a friendly reminder that 2 items on your library card ending in 4471 are due on Friday:\n\n- The Quiet Harbour\n- A Short History of Maps\n\nYou can return them at the front desk or renew them at the desk during opening hours.\n\nFarrowdale Public Library",
+    "isPhishing": false,
+    "indicators": [],
+    "difficulty": "easy",
+    "explanation": "The message comes from the library's own domain, greets you by name and mentions details only the library knows. It asks for nothing: no password, no payment and no link to follow. A plain reminder like this is normal, expected mail."
+  },
+  {
+    "subject": "Team lunch on Thursday",
+    "senderName": "Emre Tunc",
+    "senderAddress": "emre.tunc@tarvelo.example.com",
+    "body": "Hi Deniz,\n\nWe are planning a team lunch this Thursday at 12:30 in the canteen to welcome the two new interns.\n\nCould you tell me by Wednesday whether you can come, so I can book a table for the right number of people?\n\nThanks,\nEmre",
+    "isPhishing": false,
+    "indicators": [],
+    "difficulty": "easy",
+    "explanation": "A colleague writes from the company domain tarvelo.example.com about an ordinary event. The message contains no link, no attachment and no request for private information. Nothing in it tries to rush or frighten you."
+  },
+  {
+    "subject": "Order CV-20418 confirmed",
+    "senderName": "Corvane Shop",
+    "senderAddress": "orders@corvane.example.com",
+    "body": "Hello Deniz Arslan,\n\nThank you for your order CV-20418 placed today.\n\n1 x Desk lamp, white - 389.00 TL\nDelivery: standard, 2 to 4 working days\n\nYou paid with the card ending in 0926. You do not need to do anything else. You can follow the order in your account:\n\nhttps://corvane.example.com/orders\n\nCorvane Shop",
+    "displayedLinks": [
+      {
+        "label": "https://corvane.example.com/orders",
+        "target": "https://corvane.example.com/orders"
+      }
+    ],
+    "isPhishing": false,
+    "indicators": [],
+    "difficulty": "easy",
+    "explanation": "The confirmation matches an order you placed and repeats its number, item and the last digits of your card. The sender address and the link both use corvane.example.com, and the link target is exactly the text that is shown. The message asks for no action and no data."
+  },
+  {
+    "subject": "Your November bill is ready",
+    "senderName": "Lumora Mobile",
+    "senderAddress": "billing@lumora.example.net",
+    "body": "Dear Deniz Arslan,\n\nYour bill for November is ready. The amount of 215.40 TL will be collected by automatic payment on 28 November, as usual.\n\nYou can see the details in the Lumora app under Bills. You do not need to do anything.\n\nFor your safety: we never ask for your password or card details by e-mail.\n\nLumora Mobile",
+    "isPhishing": false,
+    "indicators": [],
+    "difficulty": "easy",
+    "explanation": "The bill notice comes from lumora.example.net, uses your name and describes a payment that happens every month. It sends you to the app you already use instead of a link and asks for nothing. That is how a careful company writes to its customers."
+  },
+  {
+    "subject": "Action needed today: confirm your salary account",
+    "senderName": "Tarvelo Human Resources",
+    "senderAddress": "hr@tarvelo.example.com",
+    "replyTo": "hr-payroll@mailbox-desk.test",
+    "body": "Dear Deniz,\n\nWe are moving to a new payroll system this month. To make sure your salary is paid on time, we must confirm your details before payroll closes at 17:00 today.\n\nPlease reply to this e-mail with your full name, national ID number, bank account number and your employee portal password.\n\nIf we do not receive your reply today, your salary payment will be delayed until next month.\n\nHuman Resources\nTarvelo",
+    "isPhishing": true,
+    "indicators": ["urgent_language", "credential_request", "mismatched_reply_to"],
+    "difficulty": "medium",
+    "explanation": "The sender looks like the real HR address, but a reply would go to hr-payroll@mailbox-desk.test, an address outside the company. HR already has your bank details and never needs your portal password. The deadline at 17:00 and the threat of a late salary are meant to stop you from asking HR directly."
+  },
+  {
+    "subject": "Burak Yildiz shared \"Q3 report\" with you",
+    "senderName": "Tessaly Cloud",
+    "senderAddress": "share@tessaly-files.test",
+    "body": "Hello Deniz,\n\nBurak Yildiz has shared a file with you on Tessaly Cloud.\n\nFile: Q3 report\nMessage: \"Please check the numbers on page 2 before the meeting.\"\n\nOpen the file: https://tessaly.example.net/s/q3-report\n\nThis link expires in 7 days.\nTessaly Cloud",
+    "displayedLinks": [
+      {
+        "label": "https://tessaly.example.net/s/q3-report",
+        "target": "http://tessaly.example.net.files-view.test/s/q3-report"
+      }
+    ],
+    "isPhishing": true,
+    "indicators": ["sender_domain_mismatch", "suspicious_link"],
+    "difficulty": "medium",
+    "explanation": "Tessaly Cloud sends its notices from tessaly.example.net, but this one comes from tessaly-files.test. The link text shows the real service, while the target is tessaly.example.net.files-view.test, where the last part, files-view.test, is the site you would really visit. The tone is calm and uses your name, so only the addresses give it away."
+  },
+  {
+    "subject": "Unusual sign-in to your Zentria Pay wallet",
+    "senderName": "Zentria Pay Alerts",
+    "senderAddress": "alerts@zentriapay-security.test",
+    "body": "Dear Deniz Arslan,\n\nWe noticed a sign-in to your Zentria Pay wallet from a new device. For your protection we have limited your wallet.\n\nWe have just sent a 6-digit code to your phone. Enter your wallet password and this code on the page below within 15 minutes, or your wallet will be locked for 30 days.\n\nRestore my wallet\n\nZentria Pay Security",
+    "displayedLinks": [
+      {
+        "label": "Restore my wallet",
+        "target": "http://zentriapay-verify.test/code"
+      }
+    ],
+    "isPhishing": true,
+    "indicators": [
+      "sender_domain_mismatch",
+      "urgent_language",
+      "suspicious_link",
+      "credential_request"
+    ],
+    "difficulty": "medium",
+    "explanation": "Zentria Pay writes from zentriapay.example.com, not from zentriapay-security.test, and the link leads to yet another look-alike site. The page asks for your password together with the code from your phone, which is exactly what an attacker needs to take over the wallet. The 15-minute limit is there to keep you from thinking it through."
+  },
+  {
+    "subject": "New voicemail (0:42) from an external number",
+    "senderName": "Tarvelo Voice Service",
+    "senderAddress": "voicemail@voice-notify.test",
+    "body": "Hello,\n\nYou received a new voice message.\n\nCaller: external number\nLength: 42 seconds\nReceived: today, 09:14\n\nThe recording is attached. Open the attached file in your browser to listen to the message.\n\nAttachment: Voicemail_0412.html (6 KB)\n\nTarvelo Voice Service",
+    "isPhishing": true,
+    "indicators": ["sender_domain_mismatch", "unexpected_attachment"],
+    "difficulty": "medium",
+    "explanation": "The message uses the company name, but it was sent from voice-notify.test and not from tarvelo.example.com. A voice recording is an audio file, so an attachment of type HTML that must be opened in the browser makes no sense. Such a file usually shows a fake sign-in page."
+  },
+  {
+    "subject": "Answer 3 questions and get 500 TL off your next bill",
+    "senderName": "Solvanta Energy",
+    "senderAddress": "survey@solvanta.example.org",
+    "body": "Dear customer,\n\nYou have been selected for our customer satisfaction survey. It takes one minute, and as a thank-you we will take 500 TL off your next electricity bill.\n\nOnly the first 100 customers receive the reward.\n\nStart the survey: solvanta.example.org/survey\n\nSolvanta Energy",
+    "displayedLinks": [
+      {
+        "label": "solvanta.example.org/survey",
+        "target": "http://solvanta-rewards.test/survey?step=card"
+      }
+    ],
+    "isPhishing": true,
+    "indicators": ["suspicious_link", "generic_greeting", "too_good_to_be_true"],
+    "difficulty": "medium",
+    "explanation": "A reward of 500 TL for one minute of work is far more than any company pays for a survey. The sender address is forged to look right, but the link text and the real target differ: the page is on solvanta-rewards.test. Your energy supplier knows your name and would not write \"Dear customer\"."
+  },
+  {
+    "subject": "Final notice: you insurance policy will be cancel",
+    "senderName": "Pendrake Insurance",
+    "senderAddress": "service@pendrake-insurance.policy-desk.test",
+    "body": "Dear Deniz Arslan,\n\nWe was not able to proces you last payment and you home insurance policy will be cancel tomorrow at 09:00.\n\nIf the policy is cancel, any damage in you home is not cover anymore and a reactivation fee will be charge.\n\nCall imediately our payment desk or answer to this e-mail today to keeping you policy active.\n\nPendrake Insurance\nCustomer Service",
+    "isPhishing": true,
+    "indicators": ["sender_domain_mismatch", "urgent_language", "spelling_grammar"],
+    "difficulty": "medium",
+    "explanation": "Pendrake Insurance uses the domain pendrake.example.org, while this message was sent from pendrake-insurance.policy-desk.test. The text is full of grammar mistakes that an insurance company would not send to a customer. Cancellation \"tomorrow at 09:00\" is pressure, although the message uses your real name."
+  },
+  {
+    "subject": "Your October statement is available",
+    "senderName": "Velmora Bank",
+    "senderAddress": "statements@velmorabank.example.com",
+    "body": "Dear Deniz Arslan,\n\nThe statement for your current account ending in 3350 for October is now available in online banking under Documents.\n\nTo read it, sign in the way you normally do: open the Velmora Bank app or type our address into your browser yourself.\n\nWe will never ask you for your password, PIN or card details by e-mail or phone.\n\nVelmora Bank",
+    "isPhishing": false,
+    "indicators": [],
+    "difficulty": "medium",
+    "explanation": "The message comes from the bank's own domain, uses your name and the last digits of your account. It contains no link and tells you to sign in the way you always do. A bank message about your account is not suspicious in itself when it asks for nothing."
+  },
+  {
+    "subject": "Your Nimbrix password was changed",
+    "senderName": "Nimbrix",
+    "senderAddress": "no-reply@nimbrix.example.com",
+    "body": "Hi Deniz,\n\nThe password of your Nimbrix account was changed today at 10:42 from the device you normally use.\n\nIf this was you, you do not need to do anything.\n\nIf this was not you, review your account on the security page:\n\nhttps://nimbrix.example.com/security\n\nNimbrix",
+    "displayedLinks": [
+      {
+        "label": "https://nimbrix.example.com/security",
+        "target": "https://nimbrix.example.com/security"
+      }
+    ],
+    "isPhishing": false,
+    "indicators": [],
+    "difficulty": "medium",
+    "explanation": "You changed your password a moment ago, so the notice is expected. The sender and the link both use nimbrix.example.com, and the link target is the same as the text. A security notice that says \"no action needed if this was you\" and sets no deadline is the normal, honest form."
+  },
+  {
+    "subject": "Planned maintenance: VPN unavailable on Saturday 08:00-12:00",
+    "senderName": "Tarvelo IT Operations",
+    "senderAddress": "it-operations@tarvelo.example.com",
+    "body": "Dear colleagues,\n\nOn Saturday between 08:00 and 12:00 we will update the VPN servers. During this time remote access to the internal systems will not work.\n\nYou do not need to do anything. The VPN will connect again automatically after the update.\n\nIf you must work on Saturday morning, please tell your team lead by Thursday.\n\nIT Operations",
+    "isPhishing": false,
+    "indicators": [],
+    "difficulty": "medium",
+    "explanation": "A message to all staff naturally starts with \"Dear colleagues\", so the general greeting is not a red flag here. It comes from the company domain, announces a planned event and asks for no password, link click or file. Read the whole message before you judge one detail."
+  },
+  {
+    "subject": "Your parcel QP-5582-TR is ready for pickup",
+    "senderName": "Quillpost Delivery",
+    "senderAddress": "tracking@quillpost.example.org",
+    "body": "Hello Deniz Arslan,\n\nYour parcel QP-5582-TR from Corvane Shop arrived at the pickup point Farrowdale Centre today.\n\nIt will be kept for 7 days. Please bring an identity card when you collect it. There is nothing to pay.\n\nTracking details: https://quillpost.example.org/track/QP-5582-TR\n\nQuillpost Delivery",
+    "displayedLinks": [
+      {
+        "label": "https://quillpost.example.org/track/QP-5582-TR",
+        "target": "https://quillpost.example.org/track/QP-5582-TR"
+      }
+    ],
+    "isPhishing": false,
+    "indicators": [],
+    "difficulty": "medium",
+    "explanation": "The notice matches a parcel you are waiting for and names the shop and the tracking number. The sender and the link are on quillpost.example.org, and the shown link is the real target. It asks for no payment and no data, unlike the fake delivery notices."
+  },
+  {
+    "subject": "Quick favour - are you at your desk?",
+    "senderName": "Selin Aydin (CEO)",
+    "senderAddress": "selin.aydin@tarvelo.example.com",
+    "replyTo": "selin.aydin@tarvelo-exec.test",
+    "body": "Hi Deniz,\n\nI am in back-to-back meetings until the evening and cannot take calls. I need you to handle something for me quietly.\n\nWe are closing a confidential deal and I need a payment of 48,000 TL sent to a new partner before 15:00 today. I will send you the account details as soon as you confirm that you are available.\n\nPlease answer only by e-mail and do not discuss this with anyone yet.\n\nSelin",
+    "isPhishing": true,
+    "indicators": ["urgent_language", "mismatched_reply_to"],
+    "difficulty": "hard",
+    "explanation": "The sender address looks correct, but your reply would go to tarvelo-exec.test, a domain outside the company. The request combines a deadline, secrecy and \"do not call me\", which is the usual pattern of a fake-boss payment scam. There is no link and no mistake in the text, so the reply-to address and the pressure are the only clues."
+  },
+  {
+    "subject": "Action required: new single sign-on policy for your workspace",
+    "senderName": "Nimbrix",
+    "senderAddress": "no-reply@nirnbrix.example.com",
+    "body": "Hi Deniz,\n\nYour workspace administrator has enabled the new single sign-on policy. All members must sign in once more to keep access to their projects.\n\nPlease sign in with your password and the one-time code from your authenticator app:\n\nhttps://nimbrix.example.com/sso\n\nMembers who have not signed in again by the end of the week will be signed out of all devices.\n\nNimbrix",
+    "displayedLinks": [
+      {
+        "label": "https://nimbrix.example.com/sso",
+        "target": "https://nirnbrix.example.com/sso"
+      }
+    ],
+    "isPhishing": true,
+    "indicators": ["sender_domain_mismatch", "suspicious_link", "credential_request"],
+    "difficulty": "hard",
+    "explanation": "Look closely at the sender and the link target: they say \"nirnbrix\", written with the letters r and n in place of the m of Nimbrix. The link text shows the correct address, but the target is the look-alike one. The page would collect your password and your one-time code together."
+  },
+  {
+    "subject": "Updated bank details for invoice HL-2291",
+    "senderName": "Harbourline Logistics Accounts",
+    "senderAddress": "accounts@harbourline-logistics.test",
+    "body": "Dear Deniz Arslan,\n\nFollowing an internal audit, Harbourline Logistics has changed its bank. Please use the new account for invoice HL-2291 and for all future payments.\n\nThe new bank details are in the attached form. Open the document and choose \"Enable content\" so that the form is displayed correctly.\n\nAttachment: New_bank_details.docm (112 KB)\n\nKind regards,\nAccounts Receivable\nHarbourline Logistics - harbourline.example.org",
+    "isPhishing": true,
+    "indicators": ["sender_domain_mismatch", "unexpected_attachment"],
+    "difficulty": "hard",
+    "explanation": "The signature names harbourline.example.org, but the message was sent from harbourline-logistics.test. Nobody announced a change of bank, and the attached file is a document with macros that asks you to enable its content. A change of payment details must always be confirmed through a phone number you already know."
+  },
+  {
+    "subject": "Your storage is 95% full",
+    "senderName": "Tessaly Cloud",
+    "senderAddress": "notifications@tessaly.example.net",
+    "body": "Hello Deniz,\n\nYou have used 95% of the storage in your Tessaly Cloud plan. When the storage is full, new files will no longer be synchronised.\n\nYou can delete files you no longer need or choose a larger plan.\n\nManage storage\n\nTessaly Cloud",
+    "displayedLinks": [
+      {
+        "label": "Manage storage",
+        "target": "https://tessaly.example.net.account-storage.test/upgrade"
+      }
+    ],
+    "isPhishing": true,
+    "indicators": ["suspicious_link"],
+    "difficulty": "hard",
+    "explanation": "Everything looks right except the link target. It begins with tessaly.example.net, but the address really ends in account-storage.test, and the end of the host name decides which site you visit. A sender address can be forged, so always read the real target of a link before you follow it."
+  },
+  {
+    "subject": "Benefits enrolment for next year closes on Friday",
+    "senderName": "Tarvelo Human Resources",
+    "senderAddress": "hr@tarvelo.example.com",
+    "replyTo": "benefits@tarvelo-hr.test",
+    "body": "Dear Deniz,\n\nThe yearly benefits enrolment is open. Please review your health insurance and meal card choices for next year. If you make no choice, this year's options continue unchanged.\n\nSign in to the benefits portal with your Tarvelo username and password to see your options:\n\nBenefits portal\n\nIf you have questions, simply reply to this e-mail.\n\nHuman Resources",
+    "displayedLinks": [
+      {
+        "label": "Benefits portal",
+        "target": "https://tarvelo-hr.test/benefits/sign-in"
+      }
+    ],
+    "isPhishing": true,
+    "indicators": ["suspicious_link", "credential_request", "mismatched_reply_to"],
+    "difficulty": "hard",
+    "explanation": "The message is calm, well written and about a real yearly event, which makes it convincing. The portal link and the reply-to address both use tarvelo-hr.test instead of the company domain tarvelo.example.com. Entering your company username and password there would hand them to the attacker."
+  },
+  {
+    "subject": "A new device was added to your online banking",
+    "senderName": "Velmora Bank",
+    "senderAddress": "alerts@velmorabank.example.com",
+    "body": "Dear Deniz Arslan,\n\nA new device was registered for online banking on your account ending in 3350 today at 11:07.\n\nIf you registered this device, no action is needed.\n\nIf you did NOT register it, you must cancel the registration within 30 minutes. After 30 minutes the device is approved and transfers can no longer be stopped.\n\nCancel the registration: velmorabank.example.com/devices\n\nVelmora Bank",
+    "displayedLinks": [
+      {
+        "label": "velmorabank.example.com/devices",
+        "target": "https://velmorabank.example.com.device-cancel.test/devices"
+      }
+    ],
+    "isPhishing": true,
+    "indicators": ["urgent_language", "suspicious_link"],
+    "difficulty": "hard",
+    "explanation": "The sender address is forged and even the account digits look right, so the message is hard to tell from a real alert. The link text shows the bank, but the real target ends in device-cancel.test. The 30-minute limit is invented to make you click instead of opening the banking app yourself."
+  },
+  {
+    "subject": "Security alert: new sign-in to your Zentria Pay wallet",
+    "senderName": "Zentria Pay",
+    "senderAddress": "security@zentriapay.example.com",
+    "body": "Dear Deniz Arslan,\n\nYour Zentria Pay wallet was opened on a new device today at 08:15.\n\nIf this was you, you can ignore this message.\n\nIf this was not you, change your password as soon as possible. Open the Zentria Pay app or type our address into your browser, then go to Settings and Security. You can also review your devices here:\n\nhttps://zentriapay.example.com/security/devices\n\nWe never ask for your password or a verification code by e-mail.\n\nZentria Pay",
+    "displayedLinks": [
+      {
+        "label": "https://zentriapay.example.com/security/devices",
+        "target": "https://zentriapay.example.com/security/devices"
+      }
+    ],
+    "isPhishing": false,
+    "indicators": [],
+    "difficulty": "hard",
+    "explanation": "A security alert is alarming, but this one passes every check. The sender and the link are on zentriapay.example.com, the link target equals its text, and you signed in on a new phone this morning. It sets no deadline, asks for no password or code and tells you to use the app."
+  },
+  {
+    "subject": "Your Tarvelo password expires in 3 days",
+    "senderName": "Tarvelo IT Helpdesk",
+    "senderAddress": "helpdesk@tarvelo.example.com",
+    "body": "Hello Deniz,\n\nYour Tarvelo password expires in 3 days. After that date you will not be able to sign in until the helpdesk resets it.\n\nTo change it now, press Ctrl+Alt+Delete on your company laptop and choose \"Change a password\".\n\nThe helpdesk will never ask for your password. If you need help, call extension 4400.\n\nTarvelo IT Helpdesk",
+    "isPhishing": false,
+    "indicators": [],
+    "difficulty": "hard",
+    "explanation": "A deadline alone does not make a message phishing. This one comes from the real company domain, has no link or attachment and tells you to change the password on your own laptop. It also reminds you that the helpdesk never asks for your password."
+  },
+  {
+    "subject": "Final reminder: bill of 612.75 TL is overdue",
+    "senderName": "Solvanta Energy",
+    "senderAddress": "billing@solvanta.example.org",
+    "body": "Dear Deniz Arslan,\n\nOur records show that the electricity bill for October, customer number 70 4418 229, has not been paid. The amount of 612.75 TL was due on 5 November.\n\nPlease pay within 7 days to avoid a late payment fee. You can pay in your bank's app with your customer number, at any payment point or in your online account:\n\nhttps://solvanta.example.org/account/bills\n\nIf you have already paid, please ignore this reminder.\n\nSolvanta Energy",
+    "displayedLinks": [
+      {
+        "label": "https://solvanta.example.org/account/bills",
+        "target": "https://solvanta.example.org/account/bills"
+      }
+    ],
+    "isPhishing": false,
+    "indicators": [],
+    "difficulty": "hard",
+    "explanation": "The reminder mentions a fee, but the tone is factual and the period of 7 days is reasonable. It comes from solvanta.example.org, names you and your customer number and offers several ways to pay that do not need the link. The link target is the same address as its text."
+  },
+  {
+    "subject": "Changes to our policy terms from 1 January",
+    "senderName": "Pendrake Insurance",
+    "senderAddress": "info@pendrake.example.org",
+    "body": "Dear policyholder,\n\nFrom 1 January we are updating the general terms of our home insurance policies. The main change is a clearer description of water damage cover. Your premium and your cover stay the same.\n\nYou do not need to do anything. You can read the new terms on our website:\n\nhttps://pendrake.example.org/terms\n\nA printed copy will also be sent with your next renewal letter.\n\nPendrake Insurance",
+    "displayedLinks": [
+      {
+        "label": "https://pendrake.example.org/terms",
+        "target": "https://pendrake.example.org/terms"
+      }
+    ],
+    "isPhishing": false,
+    "indicators": [],
+    "difficulty": "hard",
+    "explanation": "The greeting is general, but that is normal for a notice sent to every policyholder. The sender and the link are on pendrake.example.org, the link target equals its text and the message asks for nothing. One weak sign is not enough: judge the sender, the links and the request together."
+  }
+]
