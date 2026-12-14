@@ -103,7 +103,9 @@
   padding: var(--space-3);
 }
 
-.links h3 {
+/* An `h3` on SCR-04, an `h4` in the preview of the admin form (SCR-09). */
+.linksTitle {
+  margin: 0;
   font-size: var(--font-size-sm);
   overflow-wrap: anywhere;
 }

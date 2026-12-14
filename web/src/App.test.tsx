@@ -2,7 +2,24 @@ import { fireEvent, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { App } from './App';
 import { adminScenarioEditPath, ROUTES } from './routes';
-import { ADMIN, LEARNER, mockApi, renderWithProviders } from './test/helpers';
+import type { AdminScenario } from './features/admin/scenarioList';
+import { ADMIN, jsonResponse, LEARNER, mockApi, renderWithProviders } from './test/helpers';
+
+/** The scenario behind the edit route of the route table below. */
+const EDITED_SCENARIO: AdminScenario = {
+  id: '3f6c7a52-1b8e-4d0b-9a3e-2f9d7c1a5b10',
+  subject: 'Your mailbox is almost full',
+  senderName: 'Campus IT Helpdesk',
+  senderAddress: 'helpdesk@campus-it.account-update.test',
+  body: 'Your mailbox is almost full.',
+  isPhishing: true,
+  difficulty: 'easy',
+  explanation: 'The sender domain is not the campus domain.',
+  createdAt: '2026-11-15T09:00:00.000Z',
+  createdBy: ADMIN.id,
+  updatedAt: '2026-11-15T09:00:00.000Z',
+  updatedBy: ADMIN.id,
+};
 
 function navLinkNames(): (string | null)[] {
   const nav = screen.getByRole('navigation', { name: 'Main' });
@@ -35,10 +52,13 @@ describe('App', () => {
       [ROUTES.history, 'Score history', 'SCR-07'],
       [ROUTES.adminScenarios, 'Scenarios', 'SCR-08'],
       [ROUTES.adminScenarioNew, 'New scenario', 'SCR-09'],
-      [adminScenarioEditPath('3f6c7a52-1b8e-4d0b-9a3e-2f9d7c1a5b10'), 'Edit scenario', 'SCR-09'],
+      [adminScenarioEditPath(EDITED_SCENARIO.id), 'Edit scenario', 'SCR-09'],
       [ROUTES.adminStats, 'Statistics', 'SCR-10'],
     ])('shows %s to an admin as "%s" (%s)', async (route, title, screenId) => {
-      mockApi(ADMIN);
+      mockApi(ADMIN, {
+        // The edit form reads its scenario; without it the screen would leave for SCR-08.
+        [`GET /admin/scenarios/${EDITED_SCENARIO.id}`]: () => jsonResponse(EDITED_SCENARIO),
+      });
 
       const { container } = renderWithProviders(<App />, { route, signedIn: true });
 
