@@ -1,6 +1,6 @@
 {
   "name": "@phishguard/api",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "description": "PhishGuard Trainer REST API (Express 4)",
   "license": "Apache-2.0",
@@ -23,7 +23,7 @@
     "db:deploy": "prisma migrate deploy"
   },
   "dependencies": {
-    "@phishguard/contract": "^0.2.0",
+    "@phishguard/contract": "^0.3.0",
     "@prisma/client": "^6.19.3",
     "argon2": "^0.44.0",
     "cors": "^2.8.6",

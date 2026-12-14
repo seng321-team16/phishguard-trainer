@@ -1,6 +1,6 @@
 {
   "name": "phishguard-trainer",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "description": "Web-based phishing-awareness simulator (SENG 321, Team 16)",
   "license": "Apache-2.0",
