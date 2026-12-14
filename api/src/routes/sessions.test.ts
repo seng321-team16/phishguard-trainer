@@ -12,7 +12,14 @@ import {
 } from '../repositories/sessionRepository.js';
 import { createScenarioSelector, createSeededRandom } from '../services/scenarioSelector.js';
 import { createTokenService } from '../services/tokenService.js';
-import { createTrainingService } from '../services/trainingService.js';
+import {
+  ALREADY_ANSWERED_DETAIL,
+  SCENARIO_NOT_IN_SESSION_DETAIL,
+  SESSION_COMPLETED_DETAIL,
+  SESSION_NOT_FOUND_DETAIL,
+  UNANSWERED_SCENARIOS_DETAIL,
+  createTrainingService,
+} from '../services/trainingService.js';
 import { v1Router } from './index.js';
 import { createSessionsRouter } from './sessions.js';
 
@@ -477,7 +484,7 @@ describe('POST /api/v1/sessions/{sessionId}/answers', () => {
       type: 'about:blank',
       title: 'Conflict',
       status: 409,
-      detail: 'This scenario has already been answered',
+      detail: ALREADY_ANSWERED_DETAIL,
       instance: `/api/v1/sessions/${SESSION_ID}/answers`,
     });
     expect(saveAnswer).toHaveBeenCalledOnce();
@@ -542,7 +549,7 @@ describe('POST /api/v1/sessions/{sessionId}/answers', () => {
     expect(response.body).toMatchObject({
       title: 'Not Found',
       status: 404,
-      detail: 'This scenario is not part of the session',
+      detail: SCENARIO_NOT_IN_SESSION_DETAIL,
     });
     expect(saveAnswer).not.toHaveBeenCalled();
     expect(response.text).not.toMatch(/ANSWER-KEY|correctVerdict|urgent_language/);
@@ -559,7 +566,7 @@ describe('POST /api/v1/sessions/{sessionId}/answers', () => {
     expect(response.body).toMatchObject({
       title: 'Conflict',
       status: 409,
-      detail: 'This session has already been completed',
+      detail: SESSION_COMPLETED_DETAIL,
     });
     expect(saveAnswer).not.toHaveBeenCalled();
   });
@@ -710,7 +717,7 @@ describe('POST /api/v1/sessions/{sessionId}/complete', () => {
       type: 'about:blank',
       title: 'Conflict',
       status: 409,
-      detail: 'This session cannot be completed because unanswered scenarios remain',
+      detail: UNANSWERED_SCENARIOS_DETAIL,
       instance: INSTANCE,
     });
     expect(markCompleted).not.toHaveBeenCalled();
@@ -729,7 +736,7 @@ describe('POST /api/v1/sessions/{sessionId}/complete', () => {
 
     expect(response.status).toBe(409);
     expect(response.body).toMatchObject({
-      detail: 'This session cannot be completed because unanswered scenarios remain',
+      detail: UNANSWERED_SCENARIOS_DETAIL,
     });
     expect(markCompleted).not.toHaveBeenCalled();
     expect(session.status).toBe('created');
@@ -762,7 +769,7 @@ describe('POST /api/v1/sessions/{sessionId}/complete', () => {
       type: 'about:blank',
       title: 'Conflict',
       status: 409,
-      detail: 'This session has already been completed',
+      detail: SESSION_COMPLETED_DETAIL,
       instance: INSTANCE,
     });
     expect(markCompleted).toHaveBeenCalledOnce();
@@ -776,7 +783,7 @@ describe('POST /api/v1/sessions/{sessionId}/complete', () => {
     const response = await complete();
 
     expect(response.status).toBe(409);
-    expect(response.body).toMatchObject({ detail: 'This session has already been completed' });
+    expect(response.body).toMatchObject({ detail: SESSION_COMPLETED_DETAIL });
   });
 
   it('takes no more answers after completion (AC-10.5)', async () => {
@@ -818,7 +825,7 @@ describe('POST /api/v1/sessions/{sessionId}/complete', () => {
     expect(response.body).toMatchObject({
       title: 'Not Found',
       status: 404,
-      detail: 'Session not found',
+      detail: SESSION_NOT_FOUND_DETAIL,
     });
     expect(markCompleted).not.toHaveBeenCalled();
   });

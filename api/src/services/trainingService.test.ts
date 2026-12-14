@@ -8,7 +8,14 @@ import {
   type SessionWithItems,
 } from '../repositories/sessionRepository.js';
 import type { ScenarioSelector } from './scenarioSelector.js';
-import { createTrainingService } from './trainingService.js';
+import {
+  ALREADY_ANSWERED_DETAIL,
+  SCENARIO_NOT_IN_SESSION_DETAIL,
+  SESSION_COMPLETED_DETAIL,
+  SESSION_NOT_FOUND_DETAIL,
+  UNANSWERED_SCENARIOS_DETAIL,
+  createTrainingService,
+} from './trainingService.js';
 
 const STARTED_AT = new Date('2026-11-15T10:00:00.000Z');
 const COMPLETED_AT = new Date('2026-11-15T10:12:30.000Z');
@@ -261,7 +268,7 @@ describe('trainingService.submitAnswer', () => {
 
     await expect(
       service.submitAnswer(USER_ID, SESSION_ID, { scenarioId: FIRST_ID, verdict: 'phishing' }),
-    ).rejects.toMatchObject({ status: 404, detail: 'Session not found' });
+    ).rejects.toMatchObject({ status: 404, detail: SESSION_NOT_FOUND_DETAIL });
     expect(saveAnswer).not.toHaveBeenCalled();
   });
 
@@ -284,7 +291,7 @@ describe('trainingService.submitAnswer', () => {
 
     await expect(
       service.submitAnswer(USER_ID, SESSION_ID, { scenarioId: FIRST_ID, verdict: 'phishing' }),
-    ).rejects.toMatchObject({ status: 409, detail: 'This session has already been completed' });
+    ).rejects.toMatchObject({ status: 409, detail: SESSION_COMPLETED_DETAIL });
     expect(saveAnswer).not.toHaveBeenCalled();
   });
 
@@ -296,7 +303,7 @@ describe('trainingService.submitAnswer', () => {
         scenarioId: FOREIGN_SCENARIO_ID,
         verdict: 'phishing',
       }),
-    ).rejects.toMatchObject({ status: 404, detail: 'This scenario is not part of the session' });
+    ).rejects.toMatchObject({ status: 404, detail: SCENARIO_NOT_IN_SESSION_DETAIL });
     expect(saveAnswer).not.toHaveBeenCalled();
   });
 
@@ -305,7 +312,7 @@ describe('trainingService.submitAnswer', () => {
 
     await expect(
       service.submitAnswer(USER_ID, SESSION_ID, { scenarioId: FIRST_ID, verdict: 'phishing' }),
-    ).rejects.toMatchObject({ status: 409, detail: 'This scenario has already been answered' });
+    ).rejects.toMatchObject({ status: 409, detail: ALREADY_ANSWERED_DETAIL });
     expect(saveAnswer).not.toHaveBeenCalled();
   });
 
@@ -451,7 +458,7 @@ describe('trainingService.completeSession', () => {
 
     await expect(service.completeSession(USER_ID, SESSION_ID)).rejects.toMatchObject({
       status: 409,
-      detail: 'This session cannot be completed because unanswered scenarios remain',
+      detail: UNANSWERED_SCENARIOS_DETAIL,
     });
     expect(markCompleted).not.toHaveBeenCalled();
     expect(session.status).toBe('in_progress');
@@ -462,7 +469,7 @@ describe('trainingService.completeSession', () => {
 
     await expect(service.completeSession(USER_ID, SESSION_ID)).rejects.toMatchObject({
       status: 409,
-      detail: 'This session cannot be completed because unanswered scenarios remain',
+      detail: UNANSWERED_SCENARIOS_DETAIL,
     });
     expect(markCompleted).not.toHaveBeenCalled();
     expect(session.status).toBe('created');
@@ -478,7 +485,7 @@ describe('trainingService.completeSession', () => {
 
     await expect(service.completeSession(USER_ID, SESSION_ID)).rejects.toMatchObject({
       status: 409,
-      detail: 'This session has already been completed',
+      detail: SESSION_COMPLETED_DETAIL,
     });
     expect(markCompleted).not.toHaveBeenCalled();
   });
@@ -489,7 +496,7 @@ describe('trainingService.completeSession', () => {
 
     await expect(service.completeSession(USER_ID, SESSION_ID)).rejects.toMatchObject({
       status: 409,
-      detail: 'This session has already been completed',
+      detail: SESSION_COMPLETED_DETAIL,
     });
   });
 
@@ -498,7 +505,7 @@ describe('trainingService.completeSession', () => {
 
     await expect(service.completeSession(USER_ID, SESSION_ID)).rejects.toMatchObject({
       status: 404,
-      detail: 'Session not found',
+      detail: SESSION_NOT_FOUND_DETAIL,
     });
     expect(markCompleted).not.toHaveBeenCalled();
   });
@@ -533,7 +540,7 @@ describe('trainingService.completeSession', () => {
 
     await expect(service.completeSession(USER_ID, SESSION_ID)).rejects.toMatchObject({
       status: 409,
-      detail: 'This session has already been completed',
+      detail: SESSION_COMPLETED_DETAIL,
     });
   });
 

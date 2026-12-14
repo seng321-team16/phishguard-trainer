@@ -7,7 +7,7 @@ import { BadRequestError, HttpError, NotFoundError, type FieldError } from '../e
  * The API contract. The path is the same from `src/middleware` (tsx, tests)
  * and from `dist/middleware` (compiled build): two levels up is `api/`.
  */
-export const OPENAPI_SPEC_PATH = fileURLToPath(new URL('../../openapi.yaml', import.meta.url));
+const OPENAPI_SPEC_PATH = fileURLToPath(new URL('../../openapi.yaml', import.meta.url));
 
 export interface ContractValidatorOptions {
   /** Also check what the API sends. Meant for development and tests, off in production. */
@@ -52,7 +52,7 @@ const LOCATIONS: ReadonlySet<string> = new Set(['body', 'query', 'params', 'head
  * `displayedLinks.0.label`, `/query/limit` → `limit`, `/params/sessionId` →
  * `sessionId`. A problem with the body as a whole stays `body`.
  */
-export function fieldNameOf(path: string): string {
+function fieldNameOf(path: string): string {
   const segments = path.split(/[/.]/).filter((segment) => segment !== '');
   const [first, ...rest] = segments;
   if (first === undefined) return 'request';

@@ -15,7 +15,7 @@ import { tokenService, type TokenService } from './tokenService.js';
  * 2 passes, 1 lane. The parameters and a random salt are stored inside the
  * hash string, so they can be raised later without touching old accounts.
  */
-export const ARGON2_OPTIONS = {
+const ARGON2_OPTIONS = {
   type: argon2.argon2id,
   memoryCost: 19_456,
   timeCost: 2,
@@ -26,7 +26,7 @@ export const ARGON2_OPTIONS = {
 export const DUPLICATE_ACCOUNT_DETAIL = 'Username or email is already in use';
 
 /** The same text for an unknown username and a wrong password (FR-07, AC-02.2). */
-export const INVALID_CREDENTIALS_DETAIL = 'Invalid credentials';
+const INVALID_CREDENTIALS_DETAIL = 'Invalid credentials';
 
 export type RegisterInput = Schemas['RegisterRequest'];
 export type LoginInput = Schemas['LoginRequest'];

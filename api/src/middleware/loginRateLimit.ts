@@ -9,7 +9,7 @@ import { loadConfig } from '../config.js';
 import { TooManyRequestsError } from '../errors/index.js';
 
 /** D-02: one fixed window of 60 seconds per key. */
-export const LOGIN_RATE_LIMIT_WINDOW_MS = 60_000;
+const LOGIN_RATE_LIMIT_WINDOW_MS = 60_000;
 
 export const TOO_MANY_LOGINS_DETAIL = 'Too many failed login attempts, try again later';
 

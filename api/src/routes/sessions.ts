@@ -61,7 +61,7 @@ function getDefaultService(): TrainingService {
 }
 
 /** The service of the running API. */
-export const defaultTrainingService: TrainingService = {
+const defaultTrainingService: TrainingService = {
   startSession: (userId, input) => getDefaultService().startSession(userId, input),
   submitAnswer: (userId, sessionId, input) =>
     getDefaultService().submitAnswer(userId, sessionId, input),

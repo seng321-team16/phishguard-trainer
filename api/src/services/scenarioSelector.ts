@@ -4,7 +4,7 @@ import { BadRequestError, UnprocessableEntityError } from '../errors/index.js';
 import type { ScenarioRepository } from '../repositories/scenarioRepository.js';
 
 /** Limits of `scenarioCount` in the contract (`POST /sessions`, FR-28, FR-29). */
-export const MIN_SCENARIO_COUNT = 1;
+const MIN_SCENARIO_COUNT = 1;
 export const MAX_SCENARIO_COUNT = 20;
 export const DEFAULT_SCENARIO_COUNT = 10;
 

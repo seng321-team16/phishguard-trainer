@@ -120,7 +120,7 @@ function getDefaultService(): ScenarioService {
 }
 
 /** The scenario service of the running API. */
-export const defaultScenarioService: ScenarioService = {
+const defaultScenarioService: ScenarioService = {
   listScenarios: (page) => getDefaultService().listScenarios(page),
   createScenario: (adminId, input) => getDefaultService().createScenario(adminId, input),
   getScenario: (scenarioId) => getDefaultService().getScenario(scenarioId),

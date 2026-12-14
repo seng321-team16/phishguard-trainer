@@ -15,9 +15,8 @@ export interface ResultsPageDto {
   total: number;
 }
 
-/** The paging defaults and limits of the contract (`Limit` and `Offset` parameters). */
+/** The default page size of the contract (`Limit` parameter). */
 export const DEFAULT_LIMIT = 20;
-export const MAX_LIMIT = 100;
 
 /**
  * The trend rule of D-05: the score against the score of the completed session directly
