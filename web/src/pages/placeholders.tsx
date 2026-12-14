@@ -5,11 +5,6 @@ import { PlaceholderPage } from './PlaceholderPage';
  * and replaces the placeholder; the route in App.tsx stays the same.
  */
 
-/** SCR-08 Admin scenario list (T-35). */
-export function AdminScenariosPage() {
-  return <PlaceholderPage screenId="SCR-08" title="Scenarios" />;
-}
-
 /** SCR-09 Admin scenario form, new or edit (T-36). */
 export function AdminScenarioFormPage({ mode }: { mode: 'new' | 'edit' }) {
   return (

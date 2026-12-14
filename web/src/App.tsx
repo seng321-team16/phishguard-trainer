@@ -4,6 +4,7 @@ import { AuthProvider } from './auth/AuthContext';
 import { PublicOnly, RequireAuth, RequireRole } from './auth/guards';
 import { ForbiddenState, NotFoundState } from './components/StateBlock';
 import { ToastProvider } from './components/Toast';
+import { ScenarioListPage } from './features/admin/ScenarioListPage';
 import { LoginPage } from './features/auth/LoginPage';
 import { RegisterPage } from './features/auth/RegisterPage';
 import { HomePage } from './features/training/HomePage';
@@ -11,7 +12,7 @@ import { SummaryPage } from './features/training/SummaryPage';
 import { TrainingPage } from './features/training/TrainingPage';
 import { HistoryPage } from './features/history/HistoryPage';
 import { AppLayout } from './layout/AppLayout';
-import { AdminScenarioFormPage, AdminScenariosPage, AdminStatsPage } from './pages/placeholders';
+import { AdminScenarioFormPage, AdminStatsPage } from './pages/placeholders';
 import { ROUTES } from './routes';
 
 /**
@@ -46,7 +47,7 @@ export function App() {
 
           {/* Admin only: SCR-08 … SCR-10 */}
           <Route element={<RequireRole roles={['admin']} />}>
-            <Route path={ROUTES.adminScenarios} element={<AdminScenariosPage />} />
+            <Route path={ROUTES.adminScenarios} element={<ScenarioListPage />} />
             <Route path={ROUTES.adminScenarioNew} element={<AdminScenarioFormPage mode="new" />} />
             <Route
               path={ROUTES.adminScenarioEdit}
