@@ -4,7 +4,7 @@
 |---|---|
 | Project | PhishGuard Trainer – a phishing-awareness simulator |
 | Version | 1.0 |
-| Date | 2026-11-15 |
+| Date | 2026-12-14 |
 | Owner | Erol Yağız Gemalmaz (`ygzgemalmaz`) – QA / Test Automation |
 | Team | SENG 321 – Team 16 |
 | Related tasks | T-70 (this report), T-64 (test plan), T-45 (coverage gate), T-44 (CI workflow), T-04, T-07, T-09, T-11, T-14, T-21, T-26, T-28, T-34 (test tasks), T-71 (acceptance walkthrough), T-72 (Sprint 3 submission), T-74 (integration test report) |
@@ -16,11 +16,11 @@
 
 | Question | Answer |
 |---|---|
-| Do all automated tests pass? | **Yes.** 1 405 of 1 405 executed tests pass, 0 fail. 1 test is a declared placeholder (`todo`) for a Should part that is not built (TC-19). |
-| Is the coverage gate met (D-07, NFR-29: line coverage of the unit tests ≥ 50 % over `api` + `web`)? | **Yes.** Unit tests only: **96.38 %** lines (1 489 of 1 545). `api` 93.43 %, `web` 98.29 %. `npm run test:coverage` ended with exit code 0, so the 50 % threshold of each workspace held. |
+| Do all automated tests pass? | **Yes in the recorded runs.** The local database-backed run has 1 405 passing executed tests and 0 failures. The CI run for PR #153 has 886 passing executed tests, 438 database-dependent tests skipped, 1 declared `todo`, and 0 failures. |
+| Is the coverage requirement met (D-07, NFR-29: line coverage ≥ 50 % over `api` + `web`)? | **Yes by measurement.** The recorded local unit run has **96.38 %** combined line coverage. The current CI run reports `api` 93.70 % and `web` 98.11 %. Enforcement is only partial: the API has an 80 % line gate, while the web workspace does not yet define a threshold. |
 | Does every Must story have passing tests? | **Yes** for the 17 Must stories that have automated test cases at this stage. US-19 (CI pipeline) has no test file by design; its evidence is the gate itself and the CI run (section 6). |
 | What is the weakest area? | The route files of the API (`api/src/routes/`, 69 % to 81 % lines). The lines that are not run are the ones that connect the routes to the real database in the running system (section 7). |
-| What is still open? | The link to the CI run (section 9), four end-to-end and smoke test cases that belong to the Final sprint, and ten test cases that are inspections (section 5.4). |
+| What is still open? | A web coverage threshold, database-backed integration tests in CI, four end-to-end and smoke test cases that belong to the Final sprint, and ten test cases that are inspections (section 5.4). |
 
 All numbers in this report come from two real runs of `npm run test:coverage` on the working copy at commit `f277a26` (section 2). Nothing is estimated.
 
@@ -31,8 +31,8 @@ All numbers in this report come from two real runs of `npm run test:coverage` on
 | Item | Value |
 |---|---|
 | Command | `npm run test:coverage` at the repository root (runs `vitest run --coverage` in `api` and in `web`) |
-| Date | 2026-11-15 |
-| Code state | Branch `develop`, commit `f277a26` (all Sprint 3 code and test tasks up to T-49) |
+| Date | 2026-12-14 |
+| Code state | Official branch `develop`, commit `b0166db`; the source measurement was recorded on the equivalent working-repository state `f277a26` |
 | Runtime | Node.js 24.16.0 on Windows 11 Pro; Vitest 4.1.12 with `@vitest/coverage-v8` |
 | Test database | `db-test` of `docker-compose.yml` (PostgreSQL 16, port 5433, in-memory storage), started with `docker compose --profile test up -d db-test` |
 | Output | `coverage/api` and `coverage/web`: `lcov.info`, the HTML report `lcov-report/` and `coverage-summary.json`. The folder is not committed; CI uploads it as the artefact `coverage`. |
@@ -42,7 +42,7 @@ The command was run twice, because the integration tests skip themselves when `T
 | Run | `TEST_DATABASE_URL` | What runs | Used in this report for |
 |---|---|---|---|
 | **A – unit run** | not set | Unit and component tests. The tests that need the database are skipped. | The coverage number of the gate. D-07 and the test plan (section 8) define the gate on the **unit tests**; the integration tests are not part of the 50 % number. |
-| **B – full run** | set to the `db-test` database | Unit, component and integration tests. This is what the CI job `test` runs. | Pass/fail totals, the status of every test case (section 5), and the coverage value that the CI job prints. |
+| **B – full local run** | set to the `db-test` database | Unit, component and integration tests. | Pass/fail totals and the status of every test case (section 5). The current CI job does not set `TEST_DATABASE_URL`, so it does not reproduce this run. |
 
 Both runs ended with exit code 0.
 
@@ -437,25 +437,25 @@ Both items are *reported*, not *required*, at Sprint 3 (NFR document, section 4.
 | Exit criterion (test plan 7.2, task T-70) | Result |
 |---|---|
 | Overall line coverage ≥ 50 %, reported from a real run | **Met** – 96.38 % (unit tests), 96.57 % (as CI counts it) |
-| The gate is active | **Met** – `thresholds: { lines: 50 }` in both workspaces (T-45); the command fails below the threshold |
+| The gate is active | **Partly met** – the API enforces `thresholds: { lines: 80 }`; the web workspace is measured but currently has no threshold. A web threshold is required for complete enforcement of D-07. |
 | Every Must story has passing tests | **Met** – section 5.6 (US-19 by its nature through the pipeline itself) |
 | The three security cases pass and are linked to their files | **Met** locally – section 6; the CI link is open |
 | All automated test cases planned for Sprint 3 pass | **Met** locally – 64 of 64; 0 failed |
-| The same result in CI | **Open** – section 9 |
+| The same result in CI | **Partly met** – the unit/component run passes in CI, but 438 database-dependent tests are skipped because the workflow does not provide `TEST_DATABASE_URL` (section 9). |
 
 ---
 
 ## 9 CI run
 
-The workflow `.github/workflows/ci.yml` runs the same command in its job `test`, with a PostgreSQL 16 service and `TEST_DATABASE_URL` set (the equivalent of run B). It prints the coverage table on the run page and uploads `coverage/` as the artefact `coverage`.
+The workflow `.github/workflows/ci.yml` runs `npm run test:coverage` in its `test` job. The run for PR #153 completed successfully, but the workflow does not currently provide PostgreSQL or `TEST_DATABASE_URL`; therefore the database-backed integration suites are skipped. The CI result validates the unit/component coverage, not the full local run B.
 
 | Item | Link |
 |---|---|
-| CI run of the Sprint 3 release candidate (jobs `lint`, `test`, `build`, `docker`, `audit`) | *to be filled in the Sprint 3 submission (T-72)* |
-| Coverage table on the run summary | *to be filled in the Sprint 3 submission (T-72)* |
-| Artefact `coverage` (lcov) | *to be filled in the Sprint 3 submission (T-72)* |
+| CI run for T-70 (jobs `lint`, `test`, `build`, `docker`, `audit`) | https://github.com/seng321-team16/phishguard-trainer/actions/runs/49345104099 |
+| Coverage output | API 93.70 % lines; web 98.11 % lines; printed in the `test` job log |
+| Test outcome | API 633 pass, 438 skip, 1 todo; web 253 pass; all five jobs pass |
 
-Until the link is filled in, the results of this report are local results. When the CI run exists, its totals are compared with section 3.1 and its coverage table with section 4.2; a difference is written into the submission document.
+The difference between the local full run and CI is explicit evidence of the current pipeline gap: CI does not execute the database-backed integration suites. The submission should link this run and must not describe the skipped integration tests as executed in CI.
 
 ---
 
@@ -482,4 +482,4 @@ The detailed HTML report is `coverage/api/lcov-report/index.html` and `coverage/
 
 | Version | Date | Author | Change |
 |---|---|---|---|
-| 1.0 | 2026-11-15 | Erol Yağız Gemalmaz | First version (task T-70): totals and coverage from two real runs at commit `f277a26`, status of TC-01 … TC-80, security-case trace, uncovered areas and risk, placeholder for the CI run. |
+| 1.0 | 2026-12-14 | Erol Yağız Gemalmaz | Sprint 3 report: local unit and database-backed results, status of TC-01 … TC-80, security-case trace, uncovered areas and risk, plus verified CI run #49345104099 and its database-test limitation. |
