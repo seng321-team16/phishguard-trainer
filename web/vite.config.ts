@@ -13,7 +13,9 @@ export default defineConfig({
   test: {
     environment: 'jsdom',
     setupFiles: ['./src/test/setup.ts'],
-    include: ['src/**/*.test.{ts,tsx}'],
+    // test/: cross-cutting tests that belong to no single component (T-14). Not test/visual,
+    // which holds Playwright specs (*.spec.ts).
+    include: ['src/**/*.test.{ts,tsx}', 'test/*.test.{ts,tsx}'],
     coverage: {
       provider: 'v8',
       reporter: ['text', 'lcov'],
