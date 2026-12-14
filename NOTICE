@@ -2,4 +2,56 @@ PhishGuard Trainer
 Copyright 2026 Takım 16 (Ali Kaan Demiralp, Murat Yatağan, Furkan Berkay Öztürk, Duhan Kaan Şenol, Erol Yağız Gemalmaz)
 
 This product is developed for the SENG 321 Software Engineering course and is licensed under the Apache License, Version 2.0.
-Third-party components are listed with their licenses in docs/THIRD-PARTY-NOTICES.md once dependencies are added.
+
+Third-party components
+----------------------
+
+This product uses third-party open-source packages from the npm registry. They are not
+copied into this repository; they are installed from package-lock.json. Each package
+stays under its own licence, and its licence text is shipped inside the package
+(node_modules/<package>/LICENSE).
+
+Runtime dependencies of the API (api/package.json):
+
+  @prisma/client, prisma                         Apache-2.0
+  argon2                                         MIT
+  cors                                           MIT
+  express                                        MIT
+  express-openapi-validator                      MIT
+  express-rate-limit                             MIT
+  helmet                                         MIT
+  jsonwebtoken                                   MIT
+  pino                                           MIT
+  tsx                                            MIT
+  zod                                            MIT
+
+Runtime dependencies of the web client (web/package.json):
+
+  @tanstack/react-query                          MIT
+  react, react-dom                               MIT
+  react-router-dom                               MIT
+
+Licence summary of all installed packages (runtime, build and test tooling, including
+transitive dependencies; 807 packages, generated with license-checker on 2026-11-15):
+
+  MIT                                            665
+  Apache-2.0                                      68
+  ISC                                             38
+  BSD-3-Clause                                    13
+  BSD-2-Clause                                    11
+  0BSD                                             3
+  BlueOak-1.0.0                                    3
+  Unlicense                                        3
+  CC-BY-4.0                                        1   (caniuse-lite, data only, build tooling)
+  Python-2.0                                       1   (argparse, development tooling)
+  MIT OR CC0-1.0                                   1   (type-fest, used under MIT)
+
+All of these are permissive licences that are compatible with the Apache License 2.0.
+No package is licensed under the GPL or the AGPL. The CI job "audit" checks this on
+every pull request and fails when a GPL or AGPL package is added; it also publishes the
+full per-package list as the build artifact "licences".
+
+To regenerate the list locally: npm run licences && npm run licences:check
+(the per-package list is written to node_modules/.cache/phishguard/licences.json).
+The exact counts change slightly with the operating system, because some packages
+install platform-specific optional binaries.
