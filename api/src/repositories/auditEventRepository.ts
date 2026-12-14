@@ -14,6 +14,11 @@ export interface AuditEventRepository {
   create(input: AuditEventInput): Promise<AuditEvent>;
   /** The history of one scenario, oldest event first. */
   listByScenario(scenarioId: string): Promise<AuditEvent[]>;
+  /**
+   * For each of the given scenarios the actor of its newest event (scenario id → actor id).
+   * A scenario without any event (for example a seeded one) is not in the map.
+   */
+  findLastActorIds(scenarioIds: string[]): Promise<Map<string, string>>;
 }
 
 /**
@@ -36,6 +41,17 @@ export function createAuditEventRepository(
         where: { scenarioId },
         orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
       });
+    },
+
+    async findLastActorIds(scenarioIds) {
+      // Newest first and one row per scenario: the first row of each scenario is its last event.
+      const events = await db.auditEvent.findMany({
+        where: { scenarioId: { in: scenarioIds } },
+        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+        distinct: ['scenarioId'],
+        select: { scenarioId: true, actorId: true },
+      });
+      return new Map(events.map((event) => [event.scenarioId, event.actorId]));
     },
   };
 }

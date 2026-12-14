@@ -47,7 +47,7 @@ const answerInput: SaveAnswerInput = {
   pointsAwarded: 1,
 };
 
-/** The include every session read uses: items in order, each with scenario and answer. */
+/** The include of the full session: items in order, each with scenario and answer. */
 const withItems = {
   items: { orderBy: { position: 'asc' }, include: { scenario: true, answer: true } },
 };
@@ -160,6 +160,53 @@ describe('sessionRepository.findSessionWithItems', () => {
     sessionFindUnique.mockResolvedValue(null);
 
     await expect(repository.findSessionWithItems(sessionId)).resolves.toBeNull();
+  });
+});
+
+describe('sessionRepository.findSessionWithItemOf', () => {
+  it('loads the session with the item of that one scenario only, with scenario and answer', async () => {
+    const loaded = { ...storedSession, items: [] };
+    sessionFindUnique.mockResolvedValue(loaded);
+
+    await expect(
+      repository.findSessionWithItemOf(sessionId, scenarioIds[1] as string),
+    ).resolves.toEqual(loaded);
+    expect(sessionFindUnique).toHaveBeenCalledExactlyOnceWith({
+      where: { id: sessionId },
+      include: {
+        items: {
+          where: { scenarioId: scenarioIds[1] },
+          include: { scenario: true, answer: true },
+        },
+      },
+    });
+  });
+
+  it('returns null when the session does not exist', async () => {
+    sessionFindUnique.mockResolvedValue(null);
+
+    await expect(
+      repository.findSessionWithItemOf(sessionId, scenarioIds[0] as string),
+    ).resolves.toBeNull();
+  });
+});
+
+describe('sessionRepository.findSessionWithAnswers', () => {
+  it('loads the session with items and answers and without any scenario', async () => {
+    const loaded = { ...storedSession, items: [] };
+    sessionFindUnique.mockResolvedValue(loaded);
+
+    await expect(repository.findSessionWithAnswers(sessionId)).resolves.toEqual(loaded);
+    expect(sessionFindUnique).toHaveBeenCalledExactlyOnceWith({
+      where: { id: sessionId },
+      include: { items: { include: { answer: true } } },
+    });
+  });
+
+  it('returns null when the session does not exist', async () => {
+    sessionFindUnique.mockResolvedValue(null);
+
+    await expect(repository.findSessionWithAnswers(sessionId)).resolves.toBeNull();
   });
 });
 

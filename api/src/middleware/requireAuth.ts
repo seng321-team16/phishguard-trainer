@@ -15,16 +15,13 @@ declare module 'express-serve-static-core' {
 }
 
 /** One text for a missing, malformed, forged and expired token: it does not say which. */
-export const AUTH_REQUIRED_DETAIL = 'Authentication is required';
+export { AUTH_REQUIRED_DETAIL } from '../errors/index.js';
 
 /** `Authorization: Bearer <token>` – exactly one token, scheme in any letter case. */
 const BEARER = /^Bearer ([^\s]+)$/i;
 
 function unauthorized(cause?: unknown): UnauthorizedError {
-  return new UnauthorizedError(AUTH_REQUIRED_DETAIL, {
-    headers: { 'WWW-Authenticate': 'Bearer' },
-    cause,
-  });
+  return new UnauthorizedError(undefined, { cause });
 }
 
 /**

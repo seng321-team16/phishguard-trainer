@@ -51,7 +51,8 @@ const LIBRARY: Scenario[] = Array.from({ length: 30 }, (_, i) => {
 // The repositories are faked: no database is involved in these tests.
 const listSelectableIds = vi.fn<ScenarioRepository['listSelectableIds']>();
 const createSession = vi.fn<SessionRepository['createSession']>();
-const findSessionWithItems = vi.fn<SessionRepository['findSessionWithItems']>();
+const findSessionWithItemOf = vi.fn<SessionRepository['findSessionWithItemOf']>();
+const findSessionWithAnswers = vi.fn<SessionRepository['findSessionWithAnswers']>();
 const saveAnswer = vi.fn<SessionRepository['saveAnswer']>();
 const markCompleted = vi.fn<SessionRepository['markCompleted']>();
 /** The sessions the fake repository holds, by id. */
@@ -65,7 +66,13 @@ const adminToken = tokens.issue({ id: ADMIN_ID, role: 'admin' }).accessToken;
 function buildApp(seed = 2026) {
   const service = createTrainingService({
     selector: createScenarioSelector({ listSelectableIds }, createSeededRandom(seed)),
-    sessions: { createSession, findSessionWithItems, saveAnswer, markCompleted },
+    sessions: {
+      createSession,
+      findSessionWithItemOf,
+      findSessionWithAnswers,
+      saveAnswer,
+      markCompleted,
+    },
     now: () => COMPLETED_AT,
   });
   const router = Router();
@@ -110,7 +117,13 @@ beforeEach(() => {
     return session;
   });
   stored.clear();
-  findSessionWithItems
+  // Like the real repository: only the item of the asked scenario, if the session has it.
+  findSessionWithItemOf.mockReset().mockImplementation(async (sessionId, scenarioId) => {
+    const session = stored.get(sessionId);
+    if (!session) return null;
+    return { ...session, items: session.items.filter((item) => item.scenarioId === scenarioId) };
+  });
+  findSessionWithAnswers
     .mockReset()
     .mockImplementation(async (sessionId) => stored.get(sessionId) ?? null);
   // Like the real repository: one answer per item, and the first answer starts the session.
@@ -579,7 +592,7 @@ describe('POST /api/v1/sessions/{sessionId}/answers', () => {
 
     expect(response.status).toBe(400);
     expect(response.headers['content-type']).toMatch(PROBLEM);
-    expect(findSessionWithItems).not.toHaveBeenCalled();
+    expect(findSessionWithItemOf).not.toHaveBeenCalled();
     expect(saveAnswer).not.toHaveBeenCalled();
   });
 
@@ -591,7 +604,7 @@ describe('POST /api/v1/sessions/{sessionId}/answers', () => {
     );
 
     expect(response.status).toBe(400);
-    expect(findSessionWithItems).not.toHaveBeenCalled();
+    expect(findSessionWithItemOf).not.toHaveBeenCalled();
   });
 
   it('answers 401 problem+json without a token and reads nothing', async () => {
@@ -601,7 +614,7 @@ describe('POST /api/v1/sessions/{sessionId}/answers', () => {
 
     expect(response.status).toBe(401);
     expect(response.headers['content-type']).toMatch(PROBLEM);
-    expect(findSessionWithItems).not.toHaveBeenCalled();
+    expect(findSessionWithItemOf).not.toHaveBeenCalled();
     expect(saveAnswer).not.toHaveBeenCalled();
   });
 });
@@ -815,7 +828,7 @@ describe('POST /api/v1/sessions/{sessionId}/complete', () => {
 
     expect(response.status).toBe(400);
     expect(response.headers['content-type']).toMatch(PROBLEM);
-    expect(findSessionWithItems).not.toHaveBeenCalled();
+    expect(findSessionWithAnswers).not.toHaveBeenCalled();
   });
 
   it('ignores a result sent by the client: the score comes from the stored answers', async () => {
@@ -832,13 +845,13 @@ describe('POST /api/v1/sessions/{sessionId}/complete', () => {
 
   it('answers 401 problem+json without a token and reads nothing', async () => {
     await sessionWithAnswers(3, 3, 3);
-    findSessionWithItems.mockClear();
+    findSessionWithAnswers.mockClear();
 
     const response = await complete(null);
 
     expect(response.status).toBe(401);
     expect(response.headers['content-type']).toMatch(PROBLEM);
-    expect(findSessionWithItems).not.toHaveBeenCalled();
+    expect(findSessionWithAnswers).not.toHaveBeenCalled();
     expect(markCompleted).not.toHaveBeenCalled();
   });
 });

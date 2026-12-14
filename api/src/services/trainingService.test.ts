@@ -67,7 +67,10 @@ function setup(selected: string[] = IDS) {
   const createSession = vi.fn<SessionRepository['createSession']>(async (userId, scenarioIds) =>
     storedSession(userId, scenarioIds),
   );
-  const findSessionWithItems = vi.fn<SessionRepository['findSessionWithItems']>(async () => null);
+  const findSessionWithItemOf = vi.fn<SessionRepository['findSessionWithItemOf']>(async () => null);
+  const findSessionWithAnswers = vi.fn<SessionRepository['findSessionWithAnswers']>(
+    async () => null,
+  );
   const saveAnswer = vi.fn<SessionRepository['saveAnswer']>(async (input) => ({
     id: '20000000-0000-4000-8000-000000000001',
     sessionItemId: input.sessionItemId,
@@ -80,10 +83,24 @@ function setup(selected: string[] = IDS) {
   const markCompleted = vi.fn<SessionRepository['markCompleted']>(async () => true);
   const service = createTrainingService({
     selector: { select },
-    sessions: { createSession, findSessionWithItems, saveAnswer, markCompleted },
+    sessions: {
+      createSession,
+      findSessionWithItemOf,
+      findSessionWithAnswers,
+      saveAnswer,
+      markCompleted,
+    },
     now: () => COMPLETED_AT,
   });
-  return { service, select, createSession, findSessionWithItems, saveAnswer, markCompleted };
+  return {
+    service,
+    select,
+    createSession,
+    findSessionWithItemOf,
+    findSessionWithAnswers,
+    saveAnswer,
+    markCompleted,
+  };
 }
 
 describe('trainingService.startSession', () => {
@@ -165,7 +182,11 @@ describe('trainingService.submitAnswer', () => {
     const context = setup();
     const session = storedSession(USER_ID, IDS);
     change(session);
-    context.findSessionWithItems.mockResolvedValue(session);
+    // Like the real repository: only the item of the asked scenario, if the session has it.
+    context.findSessionWithItemOf.mockImplementation(async (_sessionId, scenarioId) => ({
+      ...session,
+      items: session.items.filter((item) => item.scenarioId === scenarioId),
+    }));
     return { ...context, session };
   }
 
@@ -184,7 +205,7 @@ describe('trainingService.submitAnswer', () => {
   }
 
   it('AC-10.1 stores a correct verdict and returns the feedback with the answer key', async () => {
-    const { service, saveAnswer, findSessionWithItems } = setupWithSession();
+    const { service, saveAnswer, findSessionWithItemOf } = setupWithSession();
 
     const feedback = await service.submitAnswer(USER_ID, SESSION_ID, {
       scenarioId: FIRST_ID,
@@ -192,7 +213,7 @@ describe('trainingService.submitAnswer', () => {
       flaggedIndicators: ['urgent_language'],
     });
 
-    expect(findSessionWithItems).toHaveBeenCalledExactlyOnceWith(SESSION_ID);
+    expect(findSessionWithItemOf).toHaveBeenCalledExactlyOnceWith(SESSION_ID, FIRST_ID);
     expect(feedback).toEqual({
       correct: true,
       correctVerdict: 'phishing',
@@ -380,16 +401,20 @@ describe('trainingService.completeSession', () => {
     });
     if (answers.some((isCorrect) => isCorrect !== null)) session.status = 'in_progress';
     change(session);
-    context.findSessionWithItems.mockResolvedValue(session);
+    context.findSessionWithAnswers.mockResolvedValue(session);
     return { ...context, session };
   }
 
   it('AC-11.1 scores a fully answered session, stores the result and returns it', async () => {
-    const { service, markCompleted, findSessionWithItems } = setupWithAnswers([true, false, true]);
+    const { service, markCompleted, findSessionWithAnswers } = setupWithAnswers([
+      true,
+      false,
+      true,
+    ]);
 
     const result = await service.completeSession(USER_ID, SESSION_ID);
 
-    expect(findSessionWithItems).toHaveBeenCalledExactlyOnceWith(SESSION_ID);
+    expect(findSessionWithAnswers).toHaveBeenCalledExactlyOnceWith(SESSION_ID);
     expect(result).toEqual({
       sessionId: SESSION_ID,
       completedAt: '2026-11-15T10:12:30.000Z',
@@ -518,7 +543,8 @@ describe('trainingService.completeSession', () => {
       selector: { select: context.select },
       sessions: {
         createSession: context.createSession,
-        findSessionWithItems: context.findSessionWithItems,
+        findSessionWithItemOf: context.findSessionWithItemOf,
+        findSessionWithAnswers: context.findSessionWithAnswers,
         saveAnswer: context.saveAnswer,
         markCompleted: context.markCompleted,
       },
