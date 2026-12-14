@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useLocation } from 'react-router-dom';
 import { useAuth } from '../../auth/AuthContext';
 import { Button, ButtonLink } from '../../components/Button';
@@ -10,6 +10,7 @@ import { PageTitle, useDocumentTitle } from '../../components/PageTitle';
 import { Spinner } from '../../components/Spinner';
 import { ErrorState, StateBlock } from '../../components/StateBlock';
 import { adminScenarioEditPath, ROUTES } from '../../routes';
+import { DeleteScenarioDialog } from './DeleteScenarioDialog';
 import styles from './ScenarioListPage.module.css';
 import {
   difficultyLabel,
@@ -21,6 +22,7 @@ import {
   SCENARIO_PAGE_SIZE,
   scenarioPageRange,
   updatedByLabel,
+  type AdminScenario,
   type ScenarioListLocationState,
 } from './scenarioList';
 
@@ -72,8 +74,11 @@ function PagingButton({ children, unavailable, onClick }: PagingButtonProps) {
  *
  * States: empty library – SCR-11 "No scenarios yet" with *New scenario*; search without a
  * match – a message with *Clear search*; failure – SCR-11 "something went wrong" with
- * *Retry*. *Delete* is on every row but unavailable: deleting needs the confirmation
- * dialog (FR-60), which is added by its own task (T-37).
+ * *Retry*.
+ *
+ * *Delete* on a row opens the confirmation dialog (`DeleteScenarioDialog`, FR-60); nothing
+ * is sent before the admin confirms there. After a delete the row that held the focus is
+ * gone, so focus moves to the title of the screen instead of being lost.
  */
 export function ScenarioListPage() {
   useDocumentTitle('Scenarios');
@@ -82,7 +87,18 @@ export function ScenarioListPage() {
   const [page, setPage] = useState(0);
   // Set by the form (SCR-09) when the scenario to edit was gone (FLOW-05 steps 5 and 6, 404).
   const locationState = useLocation().state as Partial<ScenarioListLocationState> | null;
-  const scenarioMissing = locationState?.scenarioMissing === true;
+  // The scenario whose delete is being confirmed; `null` while the dialog is closed.
+  const [deleting, setDeleting] = useState<AdminScenario | null>(null);
+  // Set when a delete met a 404: somebody else deleted the scenario first (FLOW-05 step 8).
+  const [deleteMissing, setDeleteMissing] = useState(false);
+  const [deletedCount, setDeletedCount] = useState(0);
+  const screenRef = useRef<HTMLDivElement>(null);
+  const scenarioMissing = deleteMissing || locationState?.scenarioMissing === true;
+
+  // Runs after the dialog has closed and handed focus back to the row, which is about to go.
+  useEffect(() => {
+    if (deletedCount > 0) screenRef.current?.querySelector('h1')?.focus();
+  }, [deletedCount]);
 
   const { data, isError, isFetching, refetch } = useQuery({
     queryKey: SCENARIO_LIBRARY_KEY,
@@ -203,13 +219,15 @@ export function ScenarioListPage() {
                         >
                           Edit
                         </ButtonLink>
-                        {/* Unavailable until the confirmation dialog exists (FR-60, T-37). */}
+                        {/* Opens the confirmation dialog; nothing is sent yet (FR-60). */}
                         <Button
                           size="small"
                           variant="dangerOutline"
-                          className={styles.unavailable}
-                          aria-disabled="true"
                           aria-label={`Delete: ${scenario.subject}`}
+                          onClick={() => {
+                            setDeleteMissing(false);
+                            setDeleting(scenario);
+                          }}
                         >
                           Delete
                         </Button>
@@ -242,7 +260,7 @@ export function ScenarioListPage() {
   }
 
   return (
-    <div data-screen="SCR-08" className={styles.screen}>
+    <div ref={screenRef} data-screen="SCR-08" className={styles.screen}>
       <div className={styles.head}>
         <div>
           <PageTitle>Scenarios</PageTitle>
@@ -253,6 +271,20 @@ export function ScenarioListPage() {
       </div>
       {scenarioMissing ? <Notice variant="info">{SCENARIO_MISSING_MESSAGE}</Notice> : null}
       {content}
+      {deleting !== null ? (
+        <DeleteScenarioDialog
+          scenario={deleting}
+          onClose={() => setDeleting(null)}
+          onDeleted={() => {
+            setDeleting(null);
+            setDeletedCount((count) => count + 1);
+          }}
+          onMissing={() => {
+            setDeleting(null);
+            setDeleteMissing(true);
+          }}
+        />
+      ) : null}
     </div>
   );
 }
