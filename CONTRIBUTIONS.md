@@ -141,3 +141,30 @@ Evaluated the responsibilities and RACI assignments of all team members (`docs/s
 - Issues:
   - [#62](https://github.com/seng321-team16/phishguard-trainer/issues/62) [T-64] Update the test plan with tooling and NFR verification
 - Commits: [all my commits](https://github.com/seng321-team16/phishguard-trainer/commits?author=ygzgemalmaz)
+
+**Work completed (Sprint 3)**
+- Pull requests authored:
+  - [#153](https://github.com/seng321-team16/phishguard-trainer/pull/153) docs(qa): add Sprint 3 unit-test and coverage report [T-70]
+  - [#151](https://github.com/seng321-team16/phishguard-trainer/pull/151) test(qa): write XSS escaping and validation tests [T-14]
+  - [#141](https://github.com/seng321-team16/phishguard-trainer/pull/141) test(qa): write role and IDOR tests [T-09]
+  - [#139](https://github.com/seng321-team16/phishguard-trainer/pull/139) test(qa): write scoring unit tests [T-28]
+  - [#137](https://github.com/seng321-team16/phishguard-trainer/pull/137) test(qa): write admin CRUD tests [T-34]
+  - [#135](https://github.com/seng321-team16/phishguard-trainer/pull/135) test(qa): write duplicate-answer and ownership tests [T-26]
+  - [#133](https://github.com/seng321-team16/phishguard-trainer/pull/133) test(qa): write answer-key leakage test [T-21]
+  - [#131](https://github.com/seng321-team16/phishguard-trainer/pull/131) test(qa): write rate-limit tests [T-11]
+  - [#129](https://github.com/seng321-team16/phishguard-trainer/pull/129) test(qa): write authentication tests [T-07]
+  - [#127](https://github.com/seng321-team16/phishguard-trainer/pull/127) test(qa): write registration unit and integration tests [T-04]
+- Pull requests reviewed: [#147](https://github.com/seng321-team16/phishguard-trainer/pull/147), [#145](https://github.com/seng321-team16/phishguard-trainer/pull/145), [#143](https://github.com/seng321-team16/phishguard-trainer/pull/143), [#125](https://github.com/seng321-team16/phishguard-trainer/pull/125), [#124](https://github.com/seng321-team16/phishguard-trainer/pull/124), [#123](https://github.com/seng321-team16/phishguard-trainer/pull/123), [#122](https://github.com/seng321-team16/phishguard-trainer/pull/122), [#121](https://github.com/seng321-team16/phishguard-trainer/pull/121), [#120](https://github.com/seng321-team16/phishguard-trainer/pull/120), [#114](https://github.com/seng321-team16/phishguard-trainer/pull/114), [#95](https://github.com/seng321-team16/phishguard-trainer/pull/95)
+- Issues:
+  - [#152](https://github.com/seng321-team16/phishguard-trainer/issues/152) [T-70] Write the Sprint 3 unit-test and coverage report
+  - [#150](https://github.com/seng321-team16/phishguard-trainer/issues/150) [T-14] Write XSS escaping and validation tests
+  - [#140](https://github.com/seng321-team16/phishguard-trainer/issues/140) [T-09] Write role and IDOR tests
+  - [#138](https://github.com/seng321-team16/phishguard-trainer/issues/138) [T-28] Write scoring unit tests
+  - [#136](https://github.com/seng321-team16/phishguard-trainer/issues/136) [T-34] Write admin CRUD tests
+  - [#134](https://github.com/seng321-team16/phishguard-trainer/issues/134) [T-26] Write duplicate-answer and ownership tests
+  - [#132](https://github.com/seng321-team16/phishguard-trainer/issues/132) [T-21] Write answer-key leakage test
+  - [#130](https://github.com/seng321-team16/phishguard-trainer/issues/130) [T-11] Write rate-limit tests
+  - [#128](https://github.com/seng321-team16/phishguard-trainer/issues/128) [T-07] Write authentication tests
+  - [#126](https://github.com/seng321-team16/phishguard-trainer/issues/126) [T-04] Write registration unit and integration tests
+  - [#22](https://github.com/seng321-team16/phishguard-trainer/issues/22) [US-20] Test suite and test plan
+- Commits: [all my commits](https://github.com/seng321-team16/phishguard-trainer/commits?author=ygzgemalmaz)
