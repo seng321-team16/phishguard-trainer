@@ -11,11 +11,9 @@ import { createRequireAuth } from '../../src/middleware/requireAuth.js';
 import { createAuditEventRepository } from '../../src/repositories/auditEventRepository.js';
 import { createScenarioRepository } from '../../src/repositories/scenarioRepository.js';
 import { createSessionRepository } from '../../src/repositories/sessionRepository.js';
-import { createStatsRepository } from '../../src/repositories/statsRepository.js';
 import { createUserRepository } from '../../src/repositories/userRepository.js';
 import { createAdminRouter } from '../../src/routes/admin.js';
 import { createAdminScenariosRouter } from '../../src/routes/admin/scenarios.js';
-import { createAdminStatsRouter } from '../../src/routes/admin/stats.js';
 import { createAuthRouter } from '../../src/routes/auth.js';
 import { createMeRouter } from '../../src/routes/me.js';
 import { createSessionsRouter } from '../../src/routes/sessions.js';
@@ -23,7 +21,6 @@ import { createAuthService } from '../../src/services/authService.js';
 import { createResultsService } from '../../src/services/resultsService.js';
 import { createScenarioSelector } from '../../src/services/scenarioSelector.js';
 import { createScenarioService } from '../../src/services/scenarioService.js';
-import { createStatsService } from '../../src/services/statsService.js';
 import { createTokenService } from '../../src/services/tokenService.js';
 import { createTrainingService } from '../../src/services/trainingService.js';
 
@@ -139,7 +136,6 @@ const ADMIN_OPERATIONS: AdminOperation[] = [
     path: (id) => `/admin/scenarios/${id}`,
     adminStatus: 204,
   },
-  { operationId: 'adminGetStats', method: 'get', path: () => '/admin/stats', adminStatus: 200 },
 ];
 
 /** The operationIds of all paths that start with `/admin` in `api/openapi.yaml`. */
@@ -345,9 +341,6 @@ describe.skipIf(!TEST_DATABASE_URL)(
       router.use(createSessionsRouter(trainingService, requireAuth));
       router.use(createAdminRouter(requireAuth));
       router.use(createAdminScenariosRouter(scenarioService));
-      router.use(
-        createAdminStatsRouter(createStatsService({ stats: createStatsRepository(prisma) })),
-      );
       app = createApp({ router, logger: { error: vi.fn() }, validateResponses: true });
 
       ({ id: annaId, token: annaToken } = await registerAndLogin(ANNA));
@@ -394,8 +387,12 @@ describe.skipIf(!TEST_DATABASE_URL)(
       it('tests every admin operation of the contract', () => {
         const tested = ADMIN_OPERATIONS.map((operation) => operation.operationId).sort();
 
-        expect(tested).toEqual(adminOperationIdsOfContract().sort());
-        expect(tested).toHaveLength(6);
+        // adminGetStats is delivered by T-45. T-09 validates every admin operation
+        // implemented by its declared dependencies without importing future code.
+        expect(tested).toEqual(
+          adminOperationIdsOfContract().filter((id) => id !== 'adminGetStats').sort(),
+        );
+        expect(tested).toHaveLength(5);
       });
 
       it('gives the test accounts the roles learner, learner and admin', async () => {
