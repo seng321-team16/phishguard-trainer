@@ -85,12 +85,36 @@ Open `http://localhost:8080`. The API is reached through the same origin; `GET h
 | Service | Image | Role |
 |---|---|---|
 | `db` | `postgres:16-alpine` | Database with a named volume (`db-data`); not published to the host |
-| `api` | built from `api/Dockerfile` | Starts when `db` is healthy; runs `npm run start:prod` (migrations, seed, server) |
+| `api` | built from `api/Dockerfile` | Starts when `db` is healthy; runs `npm run start:prod` (migrations, seed, first-admin bootstrap, server) |
 | `web` | built from `web/Dockerfile` | nginx serving the web client on port 8080 and proxying `/api/` to `api`; starts when `api` is healthy |
 
 - Configuration and secrets come only from `.env` (never committed). `POSTGRES_USER`, `POSTGRES_PASSWORD` and `POSTGRES_DB` must match the values inside `DATABASE_URL`.
 - Stop with `docker compose down`. Add `-v` to delete the database volume as well and start from an empty database next time.
 - Integration tests use a separate, disposable database: `docker compose --profile test up -d db-test` starts PostgreSQL on `localhost:5433` with in-memory (tmpfs) storage; connect with `TEST_DATABASE_URL` from `.env.example`.
+
+### First administrator
+
+Registration only creates learners, and the code contains no default administrator password. The first admin account is created by the API at start-up from two values in `.env`:
+
+| Variable | Rule |
+|---|---|
+| `ADMIN_BOOTSTRAP_USERNAME` | 3 to 32 characters: letters, digits, `_`, `.` or `-` |
+| `ADMIN_BOOTSTRAP_PASSWORD` | 12 to 128 characters, chosen by you; a value that still starts with `change-me` (the placeholder of `.env.example`) is refused |
+
+1. Before the first `docker compose up`, set both values in `.env`.
+2. Start the stack. The API log shows `First admin account created` with the username (never the password). The password is stored only as an Argon2id hash.
+3. Log in with the two values.
+
+What happens at each start:
+
+| Situation | Result |
+|---|---|
+| No admin account yet, both values set | One admin account is created. |
+| An admin account already exists (every restart) | Nothing is created or changed; the two values are not used any more and may be removed from `.env`. Changing them later does not change the account. |
+| One or both values missing or empty | No admin account is created; the log says `First-admin bootstrap skipped` and names the missing variable. The rest of the application still starts. |
+| No admin account yet and the password is the example value, the password or username breaks the rules above, or the username already belongs to a learner | The API refuses to start. The log line `API failed to start` names the variable to fix; `docker compose logs api` shows it. |
+
+The account needs an email address in the database, but the application never sends mail: the admin gets the placeholder `<username>@phishguard.test` (lower-cased).
 
 ## Contributing
 

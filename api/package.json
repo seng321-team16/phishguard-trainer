@@ -16,6 +16,8 @@
     "test:coverage": "vitest run --coverage",
     "prebuild": "prisma generate",
     "pretypecheck": "prisma generate",
+    "pretest": "prisma generate",
+    "pretest:coverage": "prisma generate",
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate dev",
     "db:deploy": "prisma migrate deploy"
@@ -23,10 +25,13 @@
   "dependencies": {
     "@phishguard/contract": "^0.2.0",
     "@prisma/client": "^6.19.3",
+    "argon2": "^0.44.0",
     "cors": "^2.8.6",
     "express": "^4.22.3",
     "express-openapi-validator": "^5.6.2",
+    "express-rate-limit": "^8.7.4",
     "helmet": "^8.3.0",
+    "jsonwebtoken": "^9.0.3",
     "pino": "^10.4.0",
     "prisma": "^6.19.3",
     "tsx": "^4.23.15",
@@ -35,6 +40,7 @@
   "devDependencies": {
     "@types/cors": "^2.8.19",
     "@types/express": "^4.17.25",
+    "@types/jsonwebtoken": "^9.0.10",
     "@types/node": "^20.19.43",
     "@types/supertest": "^7.2.1",
     "@vitest/coverage-v8": "^4.1.12",
