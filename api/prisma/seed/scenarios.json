@@ -53,13 +53,13 @@
     "isPhishing": true,
     "indicators": ["unexpected_attachment", "generic_greeting"],
     "difficulty": "easy",
-    "explanation": "You did not place an order, so an invoice from an unnamed billing department is unexpected. The file name ends in \".pdf.exe\", which means it is a program dressed up as a document. The greeting \"Dear customer\" shows that the sender does not know who you are."
+    "explanation": "The invoice comes from an unnamed billing department and does not say what was ordered, so it is unexpected. The file name ends in \".pdf.exe\", which means it is a program dressed up as a document. The greeting \"Dear customer\" shows that the sender does not know who you are."
   },
   {
     "subject": "You parcel could not be deliverd",
     "senderName": "Quillpost Delivery",
     "senderAddress": "notice@quillpost-parcel.redelivery.test",
-    "body": "Hello,\n\nOur courier tryed to deliver you parcel today but nobody was at home. The parcel is now waiting in our depo.\n\nTo arange a new delivery you must to pay a small redelivery fee of 12.50 TL. Please use the link below in the next days.\n\nTrack your parcel\n\nThank you for chosing us.\nQuillpost Delivery - quillpost.example.org",
+    "body": "Hello Deniz,\n\nOur courier tryed to deliver you parcel today but nobody was at home. The parcel is now waiting in our depo.\n\nTo arange a new delivery you must to pay a small redelivery fee of 12.50 TL. Please use the link below in the next days.\n\nTrack your parcel\n\nThank you for chosing us.\nQuillpost Delivery - quillpost.example.org",
     "displayedLinks": [
       {
         "label": "Track your parcel",
@@ -75,7 +75,7 @@
     "subject": "Refund of 249.90 TL is waiting for you",
     "senderName": "Orbivo Billing",
     "senderAddress": "refunds@orbivo-billing.test",
-    "body": "Hello Orbivo member,\n\nGood news! Our system charged your subscription twice last month and you are owed a refund of 249.90 TL.\n\nTo receive the money today, open the refund form and enter your card number, expiry date and security code so that we can send the refund to your card.\n\nClaim my refund\n\nThe Orbivo Billing Team",
+    "body": "Hello Deniz,\n\nGood news! Our system charged your subscription twice last month and you are owed a refund of 249.90 TL.\n\nTo receive the money today, open the refund form and enter your card number, expiry date and security code so that we can send the refund to your card.\n\nClaim my refund\n\nThe Orbivo Billing Team",
     "displayedLinks": [
       {
         "label": "Claim my refund",
@@ -96,7 +96,7 @@
     "subject": "Reminder: 2 books are due on Friday",
     "senderName": "Farrowdale Public Library",
     "senderAddress": "library@farrowdale.example.org",
-    "body": "Dear Deniz Arslan,\n\nThis is a friendly reminder that 2 items on your library card ending in 4471 are due on Friday:\n\n- The Quiet Harbour\n- A Short History of Maps\n\nYou can return them at the front desk or renew them at the desk during opening hours.\n\nFarrowdale Public Library",
+    "body": "Dear Deniz Arslan,\n\nThis is a friendly reminder that 2 items on your library card ending in 4471 are due on Friday:\n\n- The Quiet Harbour\n- A Short History of Maps\n\nYou can return or renew them at the front desk during opening hours.\n\nFarrowdale Public Library",
     "isPhishing": false,
     "indicators": [],
     "difficulty": "easy",
@@ -126,17 +126,17 @@
     "isPhishing": false,
     "indicators": [],
     "difficulty": "easy",
-    "explanation": "The confirmation matches an order you placed and repeats its number, item and the last digits of your card. The sender address and the link both use corvane.example.com, and the link target is exactly the text that is shown. The message asks for no action and no data."
+    "explanation": "The confirmation repeats the order number, the item, the price and the last digits of the card that paid. The sender address and the link both use corvane.example.com, and the link target is exactly the text that is shown. The message asks for no action and no data."
   },
   {
     "subject": "Your November bill is ready",
     "senderName": "Lumora Mobile",
-    "senderAddress": "billing@lumora.example.net",
+    "senderAddress": "billing@lumora.example.org",
     "body": "Dear Deniz Arslan,\n\nYour bill for November is ready. The amount of 215.40 TL will be collected by automatic payment on 28 November, as usual.\n\nYou can see the details in the Lumora app under Bills. You do not need to do anything.\n\nFor your safety: we never ask for your password or card details by e-mail.\n\nLumora Mobile",
     "isPhishing": false,
     "indicators": [],
     "difficulty": "easy",
-    "explanation": "The bill notice comes from lumora.example.net, uses your name and describes a payment that happens every month. It sends you to the app you already use instead of a link and asks for nothing. That is how a careful company writes to its customers."
+    "explanation": "The bill notice comes from lumora.example.org, uses your name and describes a payment that happens every month. It sends you to the app you already use instead of a link and asks for nothing. That is how a careful company writes to its customers."
   },
   {
     "subject": "Action needed today: confirm your salary account",
@@ -153,17 +153,17 @@
     "subject": "Burak Yildiz shared \"Q3 report\" with you",
     "senderName": "Tessaly Cloud",
     "senderAddress": "share@tessaly-files.test",
-    "body": "Hello Deniz,\n\nBurak Yildiz has shared a file with you on Tessaly Cloud.\n\nFile: Q3 report\nMessage: \"Please check the numbers on page 2 before the meeting.\"\n\nOpen the file: https://tessaly.example.net/s/q3-report\n\nThis link expires in 7 days.\nTessaly Cloud",
+    "body": "Hello Deniz,\n\nBurak Yildiz has shared a file with you on Tessaly Cloud.\n\nFile: Q3 report\nMessage: \"Please check the numbers on page 2 before the meeting.\"\n\nOpen the file: https://tessaly.example.org/s/q3-report\n\nThis link expires in 7 days.\nTessaly Cloud",
     "displayedLinks": [
       {
-        "label": "https://tessaly.example.net/s/q3-report",
-        "target": "http://tessaly.example.net.files-view.test/s/q3-report"
+        "label": "https://tessaly.example.org/s/q3-report",
+        "target": "http://tessaly.example.org.files-view.test/s/q3-report"
       }
     ],
     "isPhishing": true,
     "indicators": ["sender_domain_mismatch", "suspicious_link"],
     "difficulty": "medium",
-    "explanation": "Tessaly Cloud sends its notices from tessaly.example.net, but this one comes from tessaly-files.test. The link text shows the real service, while the target is tessaly.example.net.files-view.test, where the last part, files-view.test, is the site you would really visit. The tone is calm and uses your name, so only the addresses give it away."
+    "explanation": "Tessaly Cloud sends its notices from tessaly.example.org, but this one comes from tessaly-files.test. The link text shows the real service, while the target is tessaly.example.org.files-view.test, where the last part, files-view.test, is the site you would really visit. The tone is calm and uses your name, so only the addresses give it away."
   },
   {
     "subject": "Unusual sign-in to your Zentria Pay wallet",
@@ -190,7 +190,7 @@
     "subject": "New voicemail (0:42) from an external number",
     "senderName": "Tarvelo Voice Service",
     "senderAddress": "voicemail@voice-notify.test",
-    "body": "Hello,\n\nYou received a new voice message.\n\nCaller: external number\nLength: 42 seconds\nReceived: today, 09:14\n\nThe recording is attached. Open the attached file in your browser to listen to the message.\n\nAttachment: Voicemail_0412.html (6 KB)\n\nTarvelo Voice Service",
+    "body": "Hello Deniz,\n\nYou received a new voice message.\n\nCaller: external number\nLength: 42 seconds\nReceived: today, 09:14\n\nThe recording is attached. Open the attached file in your browser to listen to the message.\n\nAttachment: Voicemail_0412.html (6 KB)\n\nTarvelo Voice Service",
     "isPhishing": true,
     "indicators": ["sender_domain_mismatch", "unexpected_attachment"],
     "difficulty": "medium",
@@ -220,7 +220,7 @@
     "isPhishing": true,
     "indicators": ["sender_domain_mismatch", "urgent_language", "spelling_grammar"],
     "difficulty": "medium",
-    "explanation": "Pendrake Insurance uses the domain pendrake.example.org, while this message was sent from pendrake-insurance.policy-desk.test. The text is full of grammar mistakes that an insurance company would not send to a customer. Cancellation \"tomorrow at 09:00\" is pressure, although the message uses your real name."
+    "explanation": "Pendrake Insurance uses the domain pendrake.example.org, while this message was sent from pendrake-insurance.policy-desk.test. The text is full of grammar mistakes that an insurance company would not send to a customer. The cancellation \"tomorrow at 09:00\" is pressure, and a correct name in the greeting does not prove that a message is real."
   },
   {
     "subject": "Your October statement is available",
@@ -246,7 +246,7 @@
     "isPhishing": false,
     "indicators": [],
     "difficulty": "medium",
-    "explanation": "You changed your password a moment ago, so the notice is expected. The sender and the link both use nimbrix.example.com, and the link target is the same as the text. A security notice that says \"no action needed if this was you\" and sets no deadline is the normal, honest form."
+    "explanation": "A notice like this is expected right after you change your password, and this one names the time and your usual device. The sender and the link both use nimbrix.example.com, and the link target is the same as the text. A security notice that says \"no action needed if this was you\" and sets no deadline is the normal, honest form."
   },
   {
     "subject": "Planned maintenance: VPN unavailable on Saturday 08:00-12:00",
@@ -272,7 +272,7 @@
     "isPhishing": false,
     "indicators": [],
     "difficulty": "medium",
-    "explanation": "The notice matches a parcel you are waiting for and names the shop and the tracking number. The sender and the link are on quillpost.example.org, and the shown link is the real target. It asks for no payment and no data, unlike the fake delivery notices."
+    "explanation": "The notice names you, the shop that sent the parcel and the tracking number. The sender and the link are on quillpost.example.org, and the shown link is the real target. It asks for no payment and no data, unlike the fake delivery notices."
   },
   {
     "subject": "Quick favour - are you at your desk?",
@@ -314,18 +314,18 @@
   {
     "subject": "Your storage is 95% full",
     "senderName": "Tessaly Cloud",
-    "senderAddress": "notifications@tessaly.example.net",
+    "senderAddress": "notifications@tessaly.example.org",
     "body": "Hello Deniz,\n\nYou have used 95% of the storage in your Tessaly Cloud plan. When the storage is full, new files will no longer be synchronised.\n\nYou can delete files you no longer need or choose a larger plan.\n\nManage storage\n\nTessaly Cloud",
     "displayedLinks": [
       {
         "label": "Manage storage",
-        "target": "https://tessaly.example.net.account-storage.test/upgrade"
+        "target": "https://tessaly.example.org.account-storage.test/upgrade"
       }
     ],
     "isPhishing": true,
     "indicators": ["suspicious_link"],
     "difficulty": "hard",
-    "explanation": "Everything looks right except the link target. It begins with tessaly.example.net, but the address really ends in account-storage.test, and the end of the host name decides which site you visit. A sender address can be forged, so always read the real target of a link before you follow it."
+    "explanation": "Everything looks right except the link target. It begins with tessaly.example.org, but the address really ends in account-storage.test, and the end of the host name decides which site you visit. A sender address can be forged, so always read the real target of a link before you follow it."
   },
   {
     "subject": "Benefits enrolment for next year closes on Friday",
@@ -374,7 +374,7 @@
     "isPhishing": false,
     "indicators": [],
     "difficulty": "hard",
-    "explanation": "A security alert is alarming, but this one passes every check. The sender and the link are on zentriapay.example.com, the link target equals its text, and you signed in on a new phone this morning. It sets no deadline, asks for no password or code and tells you to use the app."
+    "explanation": "A security alert is alarming, but this one passes every check. The sender and the link are on zentriapay.example.com, and the link target equals its text. It sets no deadline, asks for no password or code and tells you to use the app."
   },
   {
     "subject": "Your Tarvelo password expires in 3 days",
