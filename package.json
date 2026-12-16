@@ -33,7 +33,7 @@
     "mock": "npm run mock:spec && prism mock node_modules/.cache/phishguard/openapi.mock.yaml --port 4010"
   },
   "devDependencies": {
-    "@eslint/js": "^9.39.5",
+    "@eslint/js": "^10.0.1",
     "@stoplight/prism-cli": "^5.15.11",
     "@stoplight/spectral-cli": "^6.17.1",
     "concurrently": "^10.1.0",
