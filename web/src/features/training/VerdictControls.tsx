@@ -75,8 +75,9 @@ export function VerdictControls({ onSubmit, submitting = false, notice }: Verdic
                   checked={verdict === option.value}
                   onChange={() => setVerdict(option.value)}
                 />
-                <span>
-                  <span className={styles.choiceTitle}>{option.title}</span>
+                {/* The title is direct text of this span: one level less, same picture. */}
+                <span className={styles.choiceTitle}>
+                  {option.title}
                   <span className={styles.choiceHint}>{option.hint}</span>
                 </span>
               </label>

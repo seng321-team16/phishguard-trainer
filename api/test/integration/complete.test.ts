@@ -18,7 +18,10 @@ import { createAuthService } from '../../src/services/authService.js';
 import { createResultsService } from '../../src/services/resultsService.js';
 import { createScenarioSelector } from '../../src/services/scenarioSelector.js';
 import { createTokenService } from '../../src/services/tokenService.js';
-import { createTrainingService } from '../../src/services/trainingService.js';
+import {
+  SESSION_COMPLETED_DETAIL,
+  createTrainingService,
+} from '../../src/services/trainingService.js';
 
 /**
  * Scoring and completing a session (US-11) through the real pipeline: contract validator →
@@ -55,9 +58,6 @@ const SECRET = 'integration-test-secret-not-used-anywhere-else';
 
 const ANNA = { username: 'anna', email: 'anna@example.com', password: 'Correct-Horse-Battery-42' };
 const BEN = { username: 'ben', email: 'ben@example.com', password: 'Another-Long-Passw0rd-7' };
-
-/** The text of the contract example for the 409 of `completeSession`. */
-const SESSION_COMPLETED = 'This session has already been completed';
 
 /** The properties of `SessionResult` in `api/openapi.yaml`. */
 const RESULT_FIELDS = ['completedAt', 'correctCount', 'score', 'sessionId', 'totalScenarios'];
@@ -400,7 +400,7 @@ describe.skipIf(!TEST_DATABASE_URL)('Completing a session on the test database (
       const { detail } = response.body as { detail: string };
       expect(detail).toMatch(/unanswered scenarios remain/i);
       // Not the text of the other 409: the learner can tell the two cases apart.
-      expect(detail).not.toBe(SESSION_COMPLETED);
+      expect(detail).not.toBe(SESSION_COMPLETED_DETAIL);
       await expectStillOpen(session.id, 'in_progress');
       expect(await history(annaToken)).toEqual({ items: [], total: 0 });
       // The answers that were given stay as they are.
@@ -450,7 +450,7 @@ describe.skipIf(!TEST_DATABASE_URL)('Completing a session on the test database (
       const second = await complete(annaToken, session.id);
 
       expectProblem(second, 409, 'Conflict');
-      expect((second.body as { detail: string }).detail).toBe(SESSION_COMPLETED);
+      expect((second.body as { detail: string }).detail).toBe(SESSION_COMPLETED_DETAIL);
       // Same row as before: score, counts and the completion time of the first completion.
       expect(await storedSession(session.id)).toEqual(stored);
       expect(stored.score).toBe((first.body as SessionResult).score);
@@ -520,7 +520,7 @@ describe.skipIf(!TEST_DATABASE_URL)('Completing a session on the test database (
       const response = await complete(benToken, session.id);
 
       expectProblem(response, 403, 'Forbidden');
-      expect(JSON.stringify(response.body)).not.toContain(SESSION_COMPLETED);
+      expect(JSON.stringify(response.body)).not.toContain(SESSION_COMPLETED_DETAIL);
       expect(await storedSession(session.id)).toEqual(stored);
     });
 
@@ -549,7 +549,7 @@ describe.skipIf(!TEST_DATABASE_URL)('Completing a session on the test database (
       const response = await complete(annaToken, session.id);
 
       expectProblem(response, 409, 'Conflict');
-      expect((response.body as { detail: string }).detail).toBe(SESSION_COMPLETED);
+      expect((response.body as { detail: string }).detail).toBe(SESSION_COMPLETED_DETAIL);
       expect(await storedSession(session.id)).toEqual(stored);
     });
   });

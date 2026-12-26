@@ -151,7 +151,7 @@ describe.skipIf(!TEST_DATABASE_URL)('Starting a session on the test database (US
   let adminToken: string;
 
   /** The API on the test database; `random` replaces the random source of the selection. */
-  function buildApp(random?: RandomSource): Express {
+  function buildApp(random?: RandomSource, logger = { error: vi.fn() }): Express {
     const tokens = createTokenService({ secret: SECRET });
     const authService = createAuthService({ users: createUserRepository(prisma), tokens });
     const trainingService = createTrainingService({
@@ -163,7 +163,7 @@ describe.skipIf(!TEST_DATABASE_URL)('Starting a session on the test database (US
     router.use(createSessionsRouter(trainingService, createRequireAuth(tokens)));
     // Response validation is off on purpose: a leaked field must reach the assertions of this
     // file instead of being turned into a 500 by the validator.
-    return createApp({ router, logger: { error: vi.fn() }, validateResponses: false });
+    return createApp({ router, logger, validateResponses: false });
   }
 
   async function login(user: typeof ANNA): Promise<string> {
@@ -565,6 +565,24 @@ describe.skipIf(!TEST_DATABASE_URL)('Starting a session on the test database (US
 
       expect(await storedSessions()).toEqual(before);
       expect(before.map((session) => session.id)).toEqual([kept.id]);
+    });
+  });
+
+  describe('a still valid token of an account that no longer exists (audit P3-05)', () => {
+    it('answers 401 like a bad token, creates no session and logs no error', async () => {
+      const logger = { error: vi.fn() };
+      const target = buildApp(undefined, logger);
+      // Anna owns no session and no scenario, so the account can be removed; her token stays
+      // valid until it expires (ADR-0003).
+      await prisma.user.delete({ where: { id: annaId } });
+
+      const response = await start(annaToken, undefined, target);
+
+      expect(response.status).toBe(401);
+      expect(response.type).toBe('application/problem+json');
+      expect(response.body).toMatchObject({ title: 'Unauthorized', status: 401 });
+      expect(logger.error).not.toHaveBeenCalled();
+      await expectNothingStored();
     });
   });
 });
