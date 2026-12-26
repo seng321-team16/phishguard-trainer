@@ -57,6 +57,5 @@ This figure does not mean that the project has no technical debt. The analysis d
 | Community Build does not analyse injection flows (SQL injection, XSS) | These risks are not covered by this scan | They rely on Prisma's parameterised queries, contract validation and the XSS and safety tests |
 | Known advisories in dependencies (`npm audit`: 7 moderate, 6 high on 26 December 2026) | CI blocks only critical advisories in production dependencies | Upgrade Prisma and React Router to their next major versions |
 | Registration is not rate-limited (#181) | Accounts can be created without limit | Add the limiter of US-04 |
-| Administrator statistics (US-16, #18) are not built | The screen is a placeholder | Planned story |
 | Score history has no chart (#182) | Only a table and a trend label | Could-have, deferred |
 | Test plan links test files that do not exist (#180) and one acceptance criterion is worded wrongly (#179) | Documentation debt | Correct the two documents |

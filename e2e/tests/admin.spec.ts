@@ -46,3 +46,18 @@ test('an admin creates, edits and deletes a scenario', async ({ page }) => {
   await expect(page.getByRole('alertdialog')).toHaveCount(0);
   await expect(page.getByText('No scenario matches your search')).toBeVisible();
 });
+
+test('an admin sees the statistics', async ({ page }) => {
+  if (!username || !password) {
+    throw new Error('Set ADMIN_BOOTSTRAP_USERNAME and ADMIN_BOOTSTRAP_PASSWORD (see .env).');
+  }
+
+  await page.goto('/login');
+  await login(page, username, password);
+  await page.getByRole('link', { name: 'Statistics', exact: true }).click();
+
+  await expect(page.getByRole('heading', { name: 'Statistics' })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Users' })).toContainText(/[1-9]\d*/);
+  await expect(page.getByRole('region', { name: 'Completed sessions' })).toContainText(/\d+/);
+  await expect(page.getByRole('region', { name: 'Average score' })).toContainText(/\d+\.\d/);
+});
