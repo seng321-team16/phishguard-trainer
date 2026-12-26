@@ -227,7 +227,7 @@ describe('TrainingPage (SCR-04)', () => {
     expect(screen.getByRole('progressbar', { name: 'Scenario 1 of 2' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { level: 1, name: SCENARIO.subject })).toBeVisible();
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
-    expect(document.title).toBe('Training session – PhishGuard Trainer');
+    await waitFor(() => expect(document.title).toBe('Training session – PhishGuard Trainer'));
     // login, getCurrentUser, startSession: the screen loads nothing itself.
     expect(fetchMock).toHaveBeenCalledTimes(3);
   });

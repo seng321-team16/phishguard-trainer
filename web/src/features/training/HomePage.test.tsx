@@ -1,4 +1,4 @@
-import { fireEvent, screen, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../../App';
 import { ROUTES } from '../../routes';
@@ -64,7 +64,7 @@ describe('HomePage (SCR-03)', () => {
       expect(countSelect()).toHaveAccessibleDescription('1 to 20. Ten take about five minutes.');
       expect(within(card).getByRole('button', { name: 'Start session' })).toBeEnabled();
       expect(screen.queryByRole('alert')).not.toBeInTheDocument();
-      expect(document.title).toBe('Home – PhishGuard Trainer');
+      await waitFor(() => expect(document.title).toBe('Home – PhishGuard Trainer'));
     });
 
     it('does not render the administration card for a learner', async () => {

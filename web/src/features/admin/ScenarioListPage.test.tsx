@@ -1,4 +1,4 @@
-import { fireEvent, screen, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../../App';
 import { adminScenarioEditPath, ROUTES } from '../../routes';
@@ -130,7 +130,7 @@ describe('ScenarioListPage (SCR-08)', () => {
 
     const table = await screen.findByRole('table');
     expect(container.querySelector('[data-screen="SCR-08"]')).not.toBeNull();
-    expect(document.title).toBe('Scenarios – PhishGuard Trainer');
+    await waitFor(() => expect(document.title).toBe('Scenarios – PhishGuard Trainer'));
     expect(screen.getByRole('region', { name: 'All scenarios' })).toContainElement(table);
 
     const headers = within(table).getAllByRole('columnheader');
