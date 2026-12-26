@@ -80,7 +80,7 @@ describe('HistoryPage (SCR-07)', () => {
     expect(screen.getByText('Finish a session and your scores appear here.')).toBeInTheDocument();
     expect(screen.getByRole('heading', { level: 1, name: 'Score history' })).toBeInTheDocument();
     expect(container.querySelector('[data-screen="SCR-07"]')).not.toBeNull();
-    expect(document.title).toBe('Score history – PhishGuard Trainer');
+    await waitFor(() => expect(document.title).toBe('Score history – PhishGuard Trainer'));
 
     // No table, no paging, and exactly one primary action.
     expect(screen.queryByRole('table')).not.toBeInTheDocument();

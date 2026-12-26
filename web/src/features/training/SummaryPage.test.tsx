@@ -134,7 +134,7 @@ describe('SummaryPage (SCR-06)', () => {
     // The result is read first.
     expect(title).toHaveFocus();
     expect(container.querySelector('[data-screen="SCR-06"]')).not.toBeNull();
-    expect(document.title).toBe('Session complete – PhishGuard Trainer');
+    await waitFor(() => expect(document.title).toBe('Session complete – PhishGuard Trainer'));
 
     const score = screen.getByRole('region', { name: 'Your score' });
     expect(score).toHaveTextContent('33 / 100');
