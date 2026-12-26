@@ -47,7 +47,7 @@ This table is the source for the pre-filled stand-up rows in section 3. A task i
 | Ali Kaan Demiralp | T-75, T-76, T-77, T-78, T-84 | T-90 (release `v1.0.0`), T-68-F | The CI workflow, now with the job `e2e`, has still not run on GitHub; the required status checks are not set (B-02). No public deployment was made; the guide describes the local Docker deployment (T-77). |
 | Murat Yatağan | T-38, T-39, T-85 | T-68-F; optional T-81 (US-24) not started | Acceptance of the stories of Sprint 3 and of US-16 and US-23; decision on the optional scope (section 3.3). |
 | Furkan Berkay Öztürk | T-83, T-86, T-52-F (this log and the project retrospective, draft) | T-89 (final submission), T-68-F | T-89 needs every pull request in the official repository. The demo is not rehearsed and the fallback video does not exist. The four earlier process files are still drafts. |
-| Duhan Kaan Şenol | T-79, T-80 (draft **without results**), T-87 | T-68-F | No usability session was held; NFR-07 and NFR-08 are open (B-05). The Figma link of T-54 is still missing (B-01). Defect E2E-D01 (Low) is open in `web/`. |
+| Duhan Kaan Şenol | T-79, T-80 (draft **without results**), T-87 | T-68-F | No usability session was held; NFR-07 and NFR-08 are open (B-05). The Figma link of T-54 is still missing (B-01). Defect E2E-D01 (Low) in `web/` was fixed on 17 November (`fix:` commit `e0459c2` of T-25). |
 | Erol Yağız Gemalmaz | T-74, T-47, T-50, T-43, T-88 | T-68-F; optional T-82 (US-25) not started | NFR-03 was never measured; the k6 script does not exist (B-06). The test plan still names planned test files (DEV-03, TD-14). The SonarQube scan is run by hand and must be repeated before the tag. |
 
 Count: 19 of the 24 Final tasks are done (18 before this task, plus T-52-F). Three open tasks (T-89, T-90, T-68-F) are done in the official repository at the end of the sprint. Two tasks are optional (T-81, T-82) and not started.
@@ -56,7 +56,7 @@ State of the product on this day, from the Final reports (not measured again for
 
 | Point | State | Source |
 |---|---|---|
-| Tests | 1 645 unit, component and integration tests passed, 0 failed; 29 end-to-end tests, 28 passed and 1 expected failure (E2E-D01) | [Requirements Traceability](../final/Requirements-Traceability.md), section 1 |
+| Tests | 1 645 unit, component and integration tests passed, 0 failed; 29 end-to-end tests, 29 of 29 passed, no expected failure (E2E-D01 was fixed on 17 November) | [Requirements Traceability](../final/Requirements-Traceability.md), section 1 |
 | Requirements | 66 of 68 Must requirements met, 2 partly met (FR-72, FR-76); 30 of 37 non-functional requirements met | Same document, section 1 |
 | SonarQube | Quality gate *passed* in the scan of 16 November (0 open issues); the first scan of the same day had failed | [Technical-Debt Report](../final/Technical-Debt-Report.md); [SonarQube Report](../final/SonarQube-Report.md) |
 | Security | 38 of 38 applicable ASVS Level 1 items pass (31 as found, 7 fixed) | [Security Review](../final/Security-Review.md) |
@@ -96,7 +96,7 @@ Owner of the check: Murat Yatağan (Product Owner). The backlog allows the two C
 |---|---|
 | Date of the check | `TODO(SM)` |
 | State of the plan (from the repository, 17 November) | All 18 Must and Should tasks of the Final sprint that run in the working repository are committed. T-81 (US-24, forgot-password flow, 5 points) and T-82 (US-25, difficulty filter, 3 points) are not started. |
-| Must and Should work that is **not** done | Usability sessions and their results (T-80, NFR-07, NFR-08); load measurement (NFR-03); correction of the test plan (FR-76); the first CI run on GitHub and the required checks (FR-72); defect E2E-D01. |
+| Must and Should work that is **not** done | Usability sessions and their results (T-80, NFR-07, NFR-08); load measurement (NFR-03); correction of the test plan (FR-76); the first CI run on GitHub and the required checks (FR-72). |
 | Proposal of the SM | US-24 and US-25 are **not built** for release `v1.0.0`. The condition of the backlog is not met while the points of the row above are open, and both stories would change code after the acceptance walkthrough, the security review and the end-to-end report were made. The remaining time goes to the open points and to the demo rehearsal. |
 | Decision of the Product Owner | `TODO(SM)` – confirm or change the proposal |
 
@@ -138,7 +138,7 @@ The numbering continues from Sprint 3. B-01 and B-02 are carried over. B-03 and 
 | B-06 | 2026-11-17 | The response time under load (NFR-03) was never measured. The test plan gave the k6 script to T-74, but no task had the file in its list (TD-15). | Final quality gate, T-89 | Erol Yağız Gemalmaz | `TODO(SM)` | Open – measure it, or the Product Owner accepts it as a known limitation in the submission |
 | `TODO(SM)` | `TODO(SM)` | `TODO(SM)` | `TODO(SM)` | `TODO(SM)` | `TODO(SM)` | `TODO(SM)` |
 
-Not in the register, because they stop no task: defect E2E-D01 (Low, owner Duhan Kaan Şenol) and the correction of the test plan (DEV-03, owner Erol Yağız Gemalmaz). Both are action items of the project retrospective (section 8).
+Not in the register, because they stop no task: defect E2E-D01 (Low, owner Duhan Kaan Şenol; fixed on 17 November, action A-18 done) and the correction of the test plan (DEV-03, owner Erol Yağız Gemalmaz). Both are action items of the project retrospective (section 8).
 
 ---
 
