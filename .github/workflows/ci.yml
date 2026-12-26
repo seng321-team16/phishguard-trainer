@@ -67,6 +67,14 @@ jobs:
         run: npm run test:coverage
         env:
           TEST_DATABASE_URL: postgres://phishguard_test:phishguard_test@localhost:5433/phishguard_test
+      - name: Upload the coverage reports (lcov and HTML)
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage
+          path: coverage
+          if-no-files-found: warn
+          retention-days: 90
 
   build:
     runs-on: ubuntu-latest

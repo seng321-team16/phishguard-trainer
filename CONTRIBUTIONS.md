@@ -49,6 +49,42 @@ Sprint 2: monorepo skeleton, multi-stage Docker and compose stack (db, api, web)
   - [#3](https://github.com/seng321-team16/phishguard-trainer/issues/3) [US-01] Register an account
 - Commits: [all my commits](https://github.com/seng321-team16/phishguard-trainer/commits?author=dalikaan)
 
+**Work completed (Sprint 3)**
+Sprint 3: GitHub Actions pipeline with coverage gates, final API contract, API implementation (authentication, roles, rate limit, training sessions, scoring, scenario management, audit events), seed scenarios, one-shot migration service, release `v0.3.0`.
+- Pull requests authored:
+  - [#84](https://github.com/seng321-team16/phishguard-trainer/pull/84) chore: sync main into develop after v0.2.0
+  - [#95](https://github.com/seng321-team16/phishguard-trainer/pull/95) chore(deps): enable npm updates with grouping and PR limit
+  - [#114](https://github.com/seng321-team16/phishguard-trainer/pull/114) ci(github): add CI workflow for lint, test, build and docker [T-44]
+  - [#119](https://github.com/seng321-team16/phishguard-trainer/pull/119) feat(contract): finalise the OpenAPI contract and regenerate the types [T-12]
+  - [#120](https://github.com/seng321-team16/phishguard-trainer/pull/120) feat(content): add indicator vocabulary and shared constants [T-18]
+  - [#121](https://github.com/seng321-team16/phishguard-trainer/pull/121) feat(api): add problem+json error handling and contract request validation [T-13, T-12]
+  - [#122](https://github.com/seng321-team16/phishguard-trainer/pull/122) feat(auth): domain schema, registration, login, RBAC, rate limit and admin bootstrap [T-65, T-02, T-05, T-08, T-10, T-40]
+  - [#123](https://github.com/seng321-team16/phishguard-trainer/pull/123) feat(training): scenario selection, sessions, answers, scoring and results history [T-19, T-20, T-24, T-27, T-30]
+  - [#124](https://github.com/seng321-team16/phishguard-trainer/pull/124) feat(admin): scenario CRUD and audit events, plus the review fixes of the stack [T-32, T-33]
+  - [#125](https://github.com/seng321-team16/phishguard-trainer/pull/125) chore(quality): drop unused exports and reuse the training error texts in tests [T-27]
+  - [#143](https://github.com/seng321-team16/phishguard-trainer/pull/143) ci: enforce api line-coverage gate (T-45)
+  - [#145](https://github.com/seng321-team16/phishguard-trainer/pull/145) ci: add dependency audit and licence check (T-49)
+  - [#147](https://github.com/seng321-team16/phishguard-trainer/pull/147) fix(docker): run migrations and seed in a one-shot migrate service (T-12)
+  - [#156](https://github.com/seng321-team16/phishguard-trainer/pull/156) ci: enforce web line-coverage gate (T-45)
+  - [#157](https://github.com/seng321-team16/phishguard-trainer/pull/157) docs(process): add decision log for open acceptance-criteria questions (T-57)
+  - [#158](https://github.com/seng321-team16/phishguard-trainer/pull/158) feat(content): add 30 seed scenarios and the idempotent seed script (T-15, T-16)
+  - [#169](https://github.com/seng321-team16/phishguard-trainer/pull/169) chore(release): release v0.3.0 [T-73]
+  - [#170](https://github.com/seng321-team16/phishguard-trainer/pull/170) chore: sync main into develop after v0.3.0
+- Pull requests reviewed: [#81](https://github.com/seng321-team16/phishguard-trainer/pull/81), [#94](https://github.com/seng321-team16/phishguard-trainer/pull/94), [#116](https://github.com/seng321-team16/phishguard-trainer/pull/116), [#127](https://github.com/seng321-team16/phishguard-trainer/pull/127), [#129](https://github.com/seng321-team16/phishguard-trainer/pull/129), [#131](https://github.com/seng321-team16/phishguard-trainer/pull/131), [#133](https://github.com/seng321-team16/phishguard-trainer/pull/133), [#135](https://github.com/seng321-team16/phishguard-trainer/pull/135), [#137](https://github.com/seng321-team16/phishguard-trainer/pull/137), [#139](https://github.com/seng321-team16/phishguard-trainer/pull/139), [#141](https://github.com/seng321-team16/phishguard-trainer/pull/141), [#149](https://github.com/seng321-team16/phishguard-trainer/pull/149), [#151](https://github.com/seng321-team16/phishguard-trainer/pull/151), [#153](https://github.com/seng321-team16/phishguard-trainer/pull/153), [#155](https://github.com/seng321-team16/phishguard-trainer/pull/155), [#160](https://github.com/seng321-team16/phishguard-trainer/pull/160), [#162](https://github.com/seng321-team16/phishguard-trainer/pull/162), [#164](https://github.com/seng321-team16/phishguard-trainer/pull/164), [#166](https://github.com/seng321-team16/phishguard-trainer/pull/166)
+
+**Work completed (Final)**
+Final: end-to-end test suite and its CI job, SonarQube analysis, administrator statistics (US-16), security hardening and ASVS review, dependency advisories closed, load and restart checks, as-built architecture, ADR-0004 to ADR-0007, deployment guide, release `v1.0.0`.
+- Pull requests authored:
+  - [#176](https://github.com/seng321-team16/phishguard-trainer/pull/176) chore: pre-phase 4 cleanup
+  - [#183](https://github.com/seng321-team16/phishguard-trainer/pull/183) fix(api): reject placeholder JWT_SECRET and require it in production
+  - [#186](https://github.com/seng321-team16/phishguard-trainer/pull/186) test(e2e): add Playwright end-to-end tests and CI job
+  - [#190](https://github.com/seng321-team16/phishguard-trainer/pull/190) Static analysis, integration tests in CI and test report
+  - [#191](https://github.com/seng321-team16/phishguard-trainer/pull/191) feat(admin): add admin statistics API and screen [T-38, T-39]
+  - [#193](https://github.com/seng321-team16/phishguard-trainer/pull/193) feat: security hardening (T-76)
+  - [#194](https://github.com/seng321-team16/phishguard-trainer/pull/194) test: complete E2E suite, fix high npm advisories
+- Pull requests reviewed: [#185](https://github.com/seng321-team16/phishguard-trainer/pull/185), [#188](https://github.com/seng321-team16/phishguard-trainer/pull/188), [#192](https://github.com/seng321-team16/phishguard-trainer/pull/192)
+- Commits: [all my commits](https://github.com/seng321-team16/phishguard-trainer/commits?author=dalikaan)
+
 ## Murat Yatağan
 
 | Field | Content |

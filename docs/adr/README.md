@@ -79,3 +79,7 @@ What becomes easier, what becomes harder, and which risks or follow-up work the 
 | [ADR-0001](0001-technology-stack.md) | Technology stack | Accepted | 2026-11-15 | Ali Kaan Demiralp |
 | [ADR-0002](0002-api-first-contract.md) | API-first contract | Accepted | 2026-11-15 | Ali Kaan Demiralp |
 | [ADR-0003](0003-stateless-jwt-auth.md) | Stateless JWT authentication | Accepted | 2026-11-15 | Ali Kaan Demiralp |
+| [ADR-0004](0004-login-rate-limit-failed-attempts-only.md) | Rate limit on failed logins only, counted in memory | Accepted | 2026-12-26 | Ali Kaan Demiralp |
+| [ADR-0005](0005-seed-library-owner-account.md) | Seed scenarios are owned by an internal account that cannot log in | Accepted | 2026-12-26 | Ali Kaan Demiralp |
+| [ADR-0006](0006-fail-closed-startup-configuration.md) | The API refuses to start with missing, short or example secrets | Accepted | 2026-12-26 | Ali Kaan Demiralp |
+| [ADR-0007](0007-node-versions-for-product-and-test-tooling.md) | Node.js 20 for the product, Node.js 24 for the CI jobs | Accepted | 2026-12-26 | Ali Kaan Demiralp |

@@ -33,6 +33,8 @@ SonarQube Community Build 26.12, default quality gate "Sonar way", analysis of 2
 | Coverage | 95.0 % | 95.0 % |
 | Duplicated lines | 1.4 % | 1.4 % |
 
+The figures belong to the code before the admin statistics (US-16), the security hardening (T-76) and the complete end-to-end suite were merged.
+
 The quality gate passed in both analyses, because "Sonar way" judges new code only. The ratings of the overall code were therefore reviewed separately.
 
 ## Findings and their treatment
@@ -55,7 +57,9 @@ This figure does not mean that the project has no technical debt. The analysis d
 | Debt | Impact | Plan |
 |---|---|---|
 | Community Build does not analyse injection flows (SQL injection, XSS) | These risks are not covered by this scan | They rely on Prisma's parameterised queries, contract validation and the XSS and safety tests |
-| Known advisories in dependencies (`npm audit`: 7 moderate, 6 high on 26 December 2026) | CI blocks only critical advisories in production dependencies | Upgrade Prisma and React Router to their next major versions |
+| Known advisories in development tooling (`npm audit`: 6 moderate, 2 high on 26 December 2026; production dependencies: 0) | Developer machines only; the Prism mock server pulls the old packages | Update Prism when a fixed version exists |
 | Registration is not rate-limited (#181) | Accounts can be created without limit | Add the limiter of US-04 |
 | Score history has no chart (#182) | Only a table and a trend label | Could-have, deferred |
-| Test plan links test files that do not exist (#180) and one acceptance criterion is worded wrongly (#179) | Documentation debt | Correct the two documents |
+| One acceptance criterion is worded wrongly (AC-18.1, #179) | Documentation debt | The traceability matrix, section 5.3, gives the correct reading |
+| Up to five Prisma clients in one API process; the admin feature of the web application imports from the training feature | More connections than needed; changes in one feature can affect the other | [Architecture as built](Architecture-As-Built.md), DIFF-04 and DIFF-14; first refactoring after `v1.0.0` |
+| No request log and no request id in the API | An error line cannot be matched to a request | Architecture as built, DIFF-02 |

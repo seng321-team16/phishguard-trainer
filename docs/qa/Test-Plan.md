@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Project | PhishGuard Trainer – a phishing-awareness simulator |
-| Version | 2.0 (version 1.0 is the Sprint 1 initial plan) |
+| Version | 2.1 (version 1.0 is the Sprint 1 initial plan) |
 | Date | 2026-11-15 |
 | Owner | Erol Yağız Gemalmaz (`ygzgemalmaz`) – QA / Test Automation |
 | Team | SENG 321 – Team 16 |
@@ -256,13 +256,13 @@ Every case below is automated at the integration or component level and runs on 
 
 Decision D-16 and criterion AC-20.3 ask for a table that links each of the three security cases to the test file that covers it.
 
-| Security case | Requirement | Test level | Test file (planned) | Test cases | Written in | Status |
+| Security case | Requirement | Test level | Test file | Test cases | Written in | Status |
 |---|---|---|---|---|---|---|
-| A wrong role gets 403 | FR-78, NFR-20, AC-03.1 | Integration/API | `api/test/integration/` `rbac-idor.test.ts` | TC-11, TC-12 | T-09 | Planned (Sprint 3) |
-| The login rate limit gives 429 | FR-78, NFR-22, AC-04.1 | Integration/API | `api/test/integration/` `rate-limit.test.ts` | TC-15 … TC-18 | T-11 | Planned (Sprint 3) |
-| Starting a session does not leak the answer key | FR-78, NFR-27, AC-08.4 | Integration/API | `api/test/integration/` `session-start.test.ts` | TC-30 | T-21 | Planned (Sprint 3) |
+| A wrong role gets 403 | FR-78, NFR-20, AC-03.1 | Integration/API | `api/test/integration/` `authorization.test.ts` | TC-11, TC-12 | T-09 | Passing in CI |
+| The login rate limit gives 429 | FR-78, NFR-22, AC-04.1 | Integration/API | `api/test/integration/` `rateLimit.test.ts` | TC-15 … TC-18 | T-11 | Passing in CI |
+| Starting a session does not leak the answer key | FR-78, NFR-27, AC-08.4 | Integration/API | `api/test/integration/` `sessionStart.test.ts` | TC-30 | T-21 | Passing in CI |
 
-The *Status* column changes to *Passing in CI* with the commit of the test task; the Sprint 3 report (T-70) repeats the table with the result of the CI run.
+All three files run in the CI job `test` on every pull request.
 
 ### 9.3 How a security NFR is verified automatically – example NFR-20
 
@@ -285,7 +285,7 @@ One row per non-functional requirement of the NFR document. *Level* uses the lev
 |---|---|---|---|---|---|---|
 | NFR-01 | Must FRs with passing evidence (100 %) | Review | Checklist, CI test report | Walkthrough sheet of T-71; traceability matrix of T-79 | T-71, T-79 | S3 required; F required |
 | NFR-02 | Responses that fail contract validation (0) | Integration/API, Contract | Vitest + Supertest, `express-openapi-validator` (response validation on) | Whole suite `api/test/integration/` `*.test.ts`; shared setup `api/test/integration/` `setup.ts` | T-12, T-74 | S3 required; F required |
-| NFR-03 | p95 of `startSession`, `submitAnswer`, `completeSession` (≤ 300 ms each, < 1 % failed, 20 users, 2 minutes) | Performance | k6 | `e2e/perf/` `session-flow.k6.js`; summary in the integration test report | T-70 (first run, for information), T-74 (script and gated run) | S3 reported; F required |
+| NFR-03 | p95 of `startSession`, `submitAnswer`, `completeSession` (≤ 300 ms each, < 1 % failed, 20 users, 2 minutes) | Performance | k6 | `e2e/perf/` `session-flow.mjs`; result in the integration and E2E test report | T-70 (first run, for information), T-74 (script and gated run) | S3 reported; F required |
 | NFR-04 | Initial load of the login screen (median of 5 cold runs ≤ 2 000 ms) | End-to-end | Playwright (Navigation Timing) | `e2e/tests/` `page-load.spec.ts` | T-47 | F required |
 | NFR-05 | Contract lint errors (0); operations answered by the mock (14 of 14) | Contract | Spectral, Prism | `.spectral.yaml`, `npm run lint:api` in the `lint` job; mock smoke run recorded at the sprint review | T-48 (done), T-44 | S3 required; F required |
 | NFR-06 | Host ports published by the default stack (1, port 8080) | Smoke/deployment, Review | `docker compose config`, `docker compose ps` | `deploy/smoke/ports.sh`; review of every pull request that touches `docker-compose.yml` | T-42 (done), T-43 | S3 required; F required |
@@ -308,7 +308,7 @@ One row per non-functional requirement of the NFR document. *Level* uses the lev
 | NFR | What is verified (target) | Level | Tool | Location (planned) | Task | Milestone |
 |---|---|---|---|---|---|---|
 | NFR-15 | Time from the start command to all services healthy and `GET /api/v1/health` = 200 through port 8080 (≤ 180 s, image build not counted, D-15) | Smoke/deployment | `docker compose up -d --wait`, shell `time`, `curl` | `deploy/smoke/` `clean-start.sh`; clean-machine report of T-43 | T-43 | S3 required (demo laptop); F required (clean machine) |
-| NFR-16 | Records missing after `restart api` and after `down` + `up` without `-v` (0) | Smoke/deployment | Shell script with `curl`, Docker Compose | `deploy/smoke/` `restart-check.sh` | T-43 | S3 required; F required |
+| NFR-16 | Records missing after `restart api` and after `down` + `up` without `-v` (0) | Smoke/deployment | Shell script with `curl`, Docker Compose | `e2e/perf/` `restart-check.mjs` | T-43 | S3 required; F required |
 | NFR-17 | Open defects of severity Critical or High on the release day (0) | Review | GitHub Issues query (section 13.4) | Submission documents of T-72 and T-89 | T-72, T-89 | S3 required; F required |
 
 ### 10.4 Security
@@ -317,14 +317,14 @@ One row per non-functional requirement of the NFR document. *Level* uses the lev
 |---|---|---|---|---|---|---|
 | NFR-18 | Stored passwords are Argon2id hashes (100 %) and differ for equal passwords; test password in responses and captured log (0 hits) | Integration/API | Vitest + Supertest | `api/test/integration/` `register.test.ts` | T-04 | S3 required; F required |
 | NFR-19 | Secrets in the repository history (0); `.env` tracked (no) | Static analysis, Review | GitHub secret scanning with push protection, `git ls-files .env` | GitHub security tab; inspection recorded in the security review | T-76 (setting active from Sprint 3) | S3 required; F required |
-| NFR-20 | `/admin` operations that answer 403 to a learner and 401 without a token (6 of 6) | Integration/API | Vitest + Supertest | `api/test/integration/` `rbac-idor.test.ts` | T-09 | S3 required; F required |
-| NFR-21 | Cross-user requests that succeed (0; each answers 403) | Integration/API | Vitest + Supertest | `api/test/integration/` `rbac-idor.test.ts`, `api/test/integration/` `submit-answer.test.ts` | T-09, T-26 | S3 required; F required |
-| NFR-22 | 6th login after 5 failures in 60 s (429); `Retry-After` (whole number 1–60); the limit follows the configured value | Integration/API | Vitest + Supertest, controlled clock | `api/test/integration/` `rate-limit.test.ts` | T-11 | S3 required; F required |
-| NFR-23 | Error bodies with stack trace, SQL or path (0); error responses that are problem details (100 %) for 400, 401, 403, 404, 409, 422, 429 and a forced 500 | Integration/API | Vitest + Supertest | `api/test/integration/` `validation-errors.test.ts` | T-14 | S3 required; F required |
-| NFR-24 | Injected elements or executed scripts for ≥ 5 XSS payloads (0); uses of raw HTML rendering in the web code (0) | UI/component, Static analysis (lint) | Vitest + React Testing Library, ESLint rule | `web/src/pages/training/` `ScenarioView.test.tsx`; `eslint.config.js` | T-14 | S3 required; F required |
-| NFR-25 | Required headers on API and web responses (4 of 4); `X-Powered-By` (absent); foreign origin (not allowed) | Integration/API, End-to-end | Vitest + Supertest, Playwright | `api/test/integration/` `security-headers.test.ts`; `e2e/tests/` `security-headers.spec.ts` (web server) | T-74 (API), T-47 (web server), checked in T-76 | S3 reported; F required |
+| NFR-20 | `/admin` operations that answer 403 to a learner and 401 without a token (6 of 6) | Integration/API | Vitest + Supertest | `api/test/integration/` `authorization.test.ts` | T-09 | S3 required; F required |
+| NFR-21 | Cross-user requests that succeed (0; each answers 403) | Integration/API | Vitest + Supertest | `api/test/integration/` `authorization.test.ts`, `api/test/integration/` `answers.test.ts` | T-09, T-26 | S3 required; F required |
+| NFR-22 | 6th login after 5 failures in 60 s (429); `Retry-After` (whole number 1–60); the limit follows the configured value | Integration/API | Vitest + Supertest, controlled clock | `api/test/integration/` `rateLimit.test.ts` | T-11 | S3 required; F required |
+| NFR-23 | Error bodies with stack trace, SQL or path (0); error responses that are problem details (100 %) for 400, 401, 403, 404, 409, 422, 429 and a forced 500 | Integration/API | Vitest + Supertest | `api/test/integration/` `safety.test.ts` | T-14 | S3 required; F required |
+| NFR-24 | Injected elements or executed scripts for ≥ 5 XSS payloads (0); uses of raw HTML rendering in the web code (0) | UI/component, Static analysis (lint) | Vitest + React Testing Library, ESLint rule | `web/test/` `xss.test.tsx` | T-14 | S3 required; F required |
+| NFR-25 | Required headers on API and web responses (4 of 4); `X-Powered-By` (absent); foreign origin (not allowed) | Integration/API, End-to-end | Vitest + Supertest, Playwright | `api/test/integration/` `securityHeaders.test.ts`; `e2e/tests/` `security-headers.spec.ts` (web server) | T-74 (API), T-47 (web server), checked in T-76 | S3 reported; F required |
 | NFR-26 | High or critical advisories in production dependencies (0) | Static analysis (dependency audit) | `npm audit --omit=dev --audit-level=high` | CI workflow step | T-49 | S3 required; F required |
-| NFR-27 | Answer-key fields in the `startSession` response (0) | Integration/API | Vitest + Supertest | `api/test/integration/` `session-start.test.ts` | T-21 | S3 required; F required |
+| NFR-27 | Answer-key fields in the `startSession` response (0) | Integration/API | Vitest + Supertest | `api/test/integration/` `sessionStart.test.ts` | T-21 | S3 required; F required |
 | NFR-28 | Applicable ASVS 4.0.3 Level 1 items of Appendix A that pass (100 %) | Review (security checklist) | Appendix A checklist; the automated tests above are the evidence for most items | Security review report of T-76 | T-76 | F required |
 
 ### 10.5 Maintainability and portability
@@ -371,74 +371,74 @@ A test case may be implemented by several `it(...)` blocks; each carries the cri
 | TC-07 | US-02 | AC-02.2 | Unknown username and wrong password → both 401 with identical bodies | Integration/API | Yes | `api/test/integration/` `auth.test.ts` · T-07 |
 | TC-08 | US-02 | AC-02.3 | No token, malformed token, expired token (controlled clock) → 401 | Integration/API | Yes | `api/test/integration/` `auth.test.ts` · T-07 |
 | TC-09 | US-02 | AC-02.4 | Valid token → 200 with the own profile | Integration/API | Yes | `api/test/integration/` `auth.test.ts` · T-07 |
-| TC-10 | US-02 | AC-02.5 | *Log out* discards the token without a request, shows the login screen; a protected screen leads back to login | UI/component (also in the E2E journey) | Yes | `web/src/auth/` `AuthContext.test.tsx` · T-06; `e2e/tests/` `learner-journey.spec.ts` · T-47 |
-| TC-11 | US-03 | AC-03.1 | Learner token on each of the 6 `/admin` operations → 403; no token → 401; nothing read or changed | Integration/API | Yes | `api/test/integration/` `rbac-idor.test.ts` · T-09 |
-| TC-12 | US-03 | AC-03.2 | Learner sends an extra `role` field or header claiming `admin` → still refused | Integration/API | Yes | `api/test/integration/` `rbac-idor.test.ts` · T-09 |
-| TC-13 | US-03 | AC-03.3 | Learner A answers or completes a session of learner B → 403, B's session unchanged | Integration/API | Yes | `api/test/integration/` `rbac-idor.test.ts` · T-09 |
-| TC-14 | US-03 | AC-03.4 | A and B have completed sessions; A's history holds only A's results | Integration/API | Yes | `api/test/integration/` `rbac-idor.test.ts` · T-09 |
-| TC-15 | US-04 | AC-04.1 | 5 failed logins → 401 each; 6th and further attempts in the window → 429, problem details, `Retry-After` 1–60 | Integration/API | Yes | `api/test/integration/` `rate-limit.test.ts` · T-11 |
-| TC-16 | US-04 | AC-04.2 | Another username from the same address has its own counter and is not limited | Integration/API | Yes | `api/test/integration/` `rate-limit.test.ts` · T-11 |
-| TC-17 | US-04 | AC-04.3 | After the window has ended (controlled clock) the next attempt counts as attempt 1 | Integration/API | Yes | `api/test/integration/` `rate-limit.test.ts` · T-11 |
-| TC-18 | US-04 | AC-04.4 | With `LOGIN_RATE_LIMIT_PER_MINUTE` = 3 the first 429 comes on the 4th attempt; default 5 also covered | Integration/API | Yes | `api/test/integration/` `rate-limit.test.ts` · T-11 |
-| TC-19 | US-04 | AC-04.5 (Should part) | Registrations above the registration limit → 429 with `Retry-After`. Written only if FR-16 is built. | Integration/API | Yes | `api/test/integration/` `rate-limit.test.ts` · T-11 |
-| TC-20 | US-05 | AC-05.1 | Wrong type, unknown field, over-length value → 400, `errors[]` names the field, nothing stored | Integration/API | Yes | `api/test/integration/` `validation-errors.test.ts` · T-14 |
-| TC-21 | US-05 | AC-05.2 | 400, 401, 403, 404, 409, 422, 429 and a forced 500 → `application/problem+json` with `title` and `status`; no stack trace, SQL or path pattern | Integration/API | Yes | `api/test/integration/` `validation-errors.test.ts` · T-14 |
-| TC-22 | US-05 | AC-05.3 | Scenario body with `<script>alert(1)</script>` and at least 4 more payloads → text shown literally, no element added, no script run | UI/component | Yes | `web/src/pages/training/` `ScenarioView.test.tsx` · T-14 |
+| TC-10 | US-02 | AC-02.5 | *Log out* discards the token without a request, shows the login screen; a protected screen leads back to login | UI/component (also in the E2E journey) | Yes | `web/src/features/auth/` `LoginPage.test.tsx` · T-06; `e2e/tests/` `learner-journey.spec.ts` · T-47 |
+| TC-11 | US-03 | AC-03.1 | Learner token on each of the 6 `/admin` operations → 403; no token → 401; nothing read or changed | Integration/API | Yes | `api/test/integration/` `authorization.test.ts` · T-09 |
+| TC-12 | US-03 | AC-03.2 | Learner sends an extra `role` field or header claiming `admin` → still refused | Integration/API | Yes | `api/test/integration/` `authorization.test.ts` · T-09 |
+| TC-13 | US-03 | AC-03.3 | Learner A answers or completes a session of learner B → 403, B's session unchanged | Integration/API | Yes | `api/test/integration/` `authorization.test.ts` · T-09 |
+| TC-14 | US-03 | AC-03.4 | A and B have completed sessions; A's history holds only A's results | Integration/API | Yes | `api/test/integration/` `authorization.test.ts` · T-09 |
+| TC-15 | US-04 | AC-04.1 | 5 failed logins → 401 each; 6th and further attempts in the window → 429, problem details, `Retry-After` 1–60 | Integration/API | Yes | `api/test/integration/` `rateLimit.test.ts` · T-11 |
+| TC-16 | US-04 | AC-04.2 | Another username from the same address has its own counter and is not limited | Integration/API | Yes | `api/test/integration/` `rateLimit.test.ts` · T-11 |
+| TC-17 | US-04 | AC-04.3 | After the window has ended (controlled clock) the next attempt counts as attempt 1 | Integration/API | Yes | `api/test/integration/` `rateLimit.test.ts` · T-11 |
+| TC-18 | US-04 | AC-04.4 | With `LOGIN_RATE_LIMIT_PER_MINUTE` = 3 the first 429 comes on the 4th attempt; default 5 also covered | Integration/API | Yes | `api/test/integration/` `rateLimit.test.ts` · T-11 |
+| TC-19 | US-04 | AC-04.5 (Should part) | Registrations above the registration limit → 429 with `Retry-After`. Written only if FR-16 is built. | Integration/API | Yes | `api/test/integration/` `rateLimit.test.ts` · T-11 |
+| TC-20 | US-05 | AC-05.1 | Wrong type, unknown field, over-length value → 400, `errors[]` names the field, nothing stored | Integration/API | Yes | `api/test/integration/` `safety.test.ts` · T-14 |
+| TC-21 | US-05 | AC-05.2 | 400, 401, 403, 404, 409, 422, 429 and a forced 500 → `application/problem+json` with `title` and `status`; no stack trace, SQL or path pattern | Integration/API | Yes | `api/test/integration/` `safety.test.ts` · T-14 |
+| TC-22 | US-05 | AC-05.3 | Scenario body with `<script>alert(1)</script>` and at least 4 more payloads → text shown literally, no element added, no script run | UI/component | Yes | `web/test/` `xss.test.tsx` · T-14 |
 
 ### 11.2 E2 Scenario library and E3 Training session
 
 | TC | Story | Criterion | What the test checks | Level | Auto | Location (planned) · task |
 |---|---|---|---|---|---|---|
-| TC-23 | US-06 | AC-06.1 | Seed data: exactly 30 scenarios, 18 phishing, 12 legitimate, ≥ 8 per difficulty (D-09) | Unit | Yes | `api/prisma/` `seed-data.test.ts` · T-16 |
-| TC-24 | US-06 | AC-06.2 | Every seed scenario has all required fields; indicators use only codes of the vocabulary | Unit | Yes | `api/prisma/` `seed-data.test.ts` · T-16 |
-| TC-25 | US-06 | AC-06.3 | Every address and link target is on `example.com`, `example.org` or `.test` (automated); no real brand or logo (review T-17) | Unit, Review | Partly | `api/prisma/` `seed-data.test.ts` · T-16; review record · T-17 |
+| TC-23 | US-06 | AC-06.1 | Seed data: exactly 30 scenarios, 18 phishing, 12 legitimate, ≥ 8 per difficulty (D-09) | Unit | Yes | `api/prisma/seed/` `scenarios.schema.test.ts` · T-16 |
+| TC-24 | US-06 | AC-06.2 | Every seed scenario has all required fields; indicators use only codes of the vocabulary | Unit | Yes | `api/prisma/seed/` `scenarios.schema.test.ts` · T-16 |
+| TC-25 | US-06 | AC-06.3 | Every address and link target is on `example.com`, `example.org` or `.test` (automated); no real brand or logo (review T-17) | Unit, Review | Partly | `api/prisma/seed/` `scenarios.schema.test.ts` · T-16; review record · T-17 |
 | TC-26 | US-06 | AC-06.4 | Clean start seeds 30 scenarios without a manual step; running the seed twice still gives 30 | Integration/API, Smoke/deployment | Yes | `api/test/integration/` `seed.test.ts` · T-16; `deploy/smoke/` `clean-start.sh` · T-43 |
-| TC-27 | US-08 | AC-08.1 | Start without a number → 201 with 10 different scenarios | Integration/API | Yes | `api/test/integration/` `session-start.test.ts` · T-20, T-21 |
-| TC-28 | US-08 | AC-08.2 | Count 1 and 20 → exactly that many; 0, 21 and 2.5 → 400, no session created | Integration/API | Yes | `api/test/integration/` `session-start.test.ts` · T-20, T-21 |
-| TC-29 | US-08 | AC-08.3 | Same seed and pool → same scenarios in the same order; no scenario twice (D-14) | Unit | Yes | `api/src/services/` `scenario-selection.test.ts` · T-19 |
-| TC-30 | US-08 | AC-08.4 | `startSession` response: no scenario object contains `isPhishing`, `indicators` or `explanation` | Integration/API | Yes | `api/test/integration/` `session-start.test.ts` · T-21 |
-| TC-31 | US-08 | AC-08.5 | Pool smaller than the requested number → 422, no session created | Integration/API | Yes | `api/test/integration/` `session-start.test.ts` · T-21 |
-| TC-32 | US-09 | AC-09.1 | Scenario is shown with sender name, sender address, reply-to when present, subject and body | UI/component | Yes | `web/src/pages/training/` `ScenarioView.test.tsx` · T-22 |
-| TC-33 | US-09 | AC-09.2 | Links appear as label and real target in text; no anchor element with a target, no click or keyboard action | UI/component | Yes | `web/src/pages/training/` `ScenarioView.test.tsx` · T-22 |
+| TC-27 | US-08 | AC-08.1 | Start without a number → 201 with 10 different scenarios | Integration/API | Yes | `api/test/integration/` `sessionStart.test.ts` · T-20, T-21 |
+| TC-28 | US-08 | AC-08.2 | Count 1 and 20 → exactly that many; 0, 21 and 2.5 → 400, no session created | Integration/API | Yes | `api/test/integration/` `sessionStart.test.ts` · T-20, T-21 |
+| TC-29 | US-08 | AC-08.3 | Same seed and pool → same scenarios in the same order; no scenario twice (D-14) | Unit | Yes | `api/src/services/` `scenarioSelector.test.ts` · T-19 |
+| TC-30 | US-08 | AC-08.4 | `startSession` response: no scenario object contains `isPhishing`, `indicators` or `explanation` | Integration/API | Yes | `api/test/integration/` `sessionStart.test.ts` · T-21 |
+| TC-31 | US-08 | AC-08.5 | Pool smaller than the requested number → 422, no session created | Integration/API | Yes | `api/test/integration/` `sessionStart.test.ts` · T-21 |
+| TC-32 | US-09 | AC-09.1 | Scenario is shown with sender name, sender address, reply-to when present, subject and body | UI/component | Yes | `web/src/features/training/` `TrainingPage.test.tsx` · T-22 |
+| TC-33 | US-09 | AC-09.2 | Links appear as label and real target in text; no anchor element with a target, no click or keyboard action | UI/component | Yes | `web/src/features/training/` `TrainingPage.test.tsx` · T-22 |
 | TC-34 | US-09 | AC-09.3 | Training screens at 390×844 and 1366×768: page width ≤ viewport width (no horizontal scroll) | End-to-end | Yes (Final); demonstration at Sprint 3 | `e2e/tests/` `layout.spec.ts` · T-47 |
 | TC-35 | US-09 | AC-09.4 | Main learner journey passes in Chrome, Firefox and Edge | End-to-end | Yes (Final); Chrome demonstration at Sprint 3 | `e2e/tests/` `learner-journey.spec.ts` · T-47 |
-| TC-36 | US-10 | AC-10.1 | Verdict with and without indicators on an open scenario → 200 with result, correct verdict, indicators, missed indicators, explanation, points | Integration/API | Yes | `api/test/integration/` `submit-answer.test.ts` · T-24, T-26 |
-| TC-37 | US-10 | AC-10.2 | Second verdict for an answered scenario → 409, first answer still stored | Integration/API | Yes | `api/test/integration/` `submit-answer.test.ts` · T-26 |
-| TC-38 | US-10 | AC-10.3 | Verdict on another user's session → 403, nothing stored | Integration/API | Yes | `api/test/integration/` `submit-answer.test.ts` · T-26 |
-| TC-39 | US-10 | AC-10.4 | Unknown session, or scenario not part of the session → 404 | Integration/API | Yes | `api/test/integration/` `submit-answer.test.ts` · T-26 |
-| TC-40 | US-10 | AC-10.5 | Verdict on a completed session → 409 | Integration/API | Yes | `api/test/integration/` `submit-answer.test.ts` · T-26 |
-| TC-41 | US-10 | AC-10.6 | Two choices *Phishing* / *Legitimate* and an optional indicator checklist; after submit the feedback of AC-10.1 is shown on the same screen | UI/component (also in the E2E journey) | Yes | `web/src/pages/training/` `VerdictPanel.test.tsx` · T-25; `e2e/tests/` `learner-journey.spec.ts` · T-47 |
-| TC-42 | US-11 | AC-11.1 | Completion of a fully answered session → 200 with identifier, completion time, counts and score; result stored and in the history | Integration/API | Yes | `api/test/integration/` `complete-session.test.ts` · T-27, T-74 |
-| TC-43 | US-11 | AC-11.2 | Score table 0/10→0, 1/3→33, 1/8→13, 3/8→38, 2/3→67, 7/8→88, 10/10→100 (round half up, whole-number formula, D-03) | Unit | Yes | `api/src/services/` `scoring.test.ts` · T-28 |
-| TC-44 | US-11 | AC-11.3 | Completion with an unanswered scenario → 409 with `detail`; session stays open, no score, not in history; can be completed later (D-04) | Integration/API | Yes | `api/test/integration/` `complete-session.test.ts` · T-27, T-74 |
-| TC-45 | US-11 | AC-11.4 | Second completion → 409, stored result unchanged | Integration/API | Yes | `api/test/integration/` `complete-session.test.ts` · T-27, T-74 |
-| TC-46 | US-11 | AC-11.5 | Other user's session → 403; unknown session → 404; check order 404, 403, 409, 409 | Integration/API | Yes | `api/test/integration/` `complete-session.test.ts` · T-27, T-74 |
-| TC-47 | US-12 | AC-12.1 | Summary shows score, correct out of total and the list of wrongly answered scenarios | UI/component (also in the E2E journey) | Yes | `web/src/pages/training/` `SummaryPage.test.tsx` · T-29; `e2e/tests/` `learner-journey.spec.ts` · T-47 |
-| TC-48 | US-12 | AC-12.2 | All verdicts correct → empty list and the "nothing missed" message | UI/component | Yes | `web/src/pages/training/` `SummaryPage.test.tsx` · T-29 |
+| TC-36 | US-10 | AC-10.1 | Verdict with and without indicators on an open scenario → 200 with result, correct verdict, indicators, missed indicators, explanation, points | Integration/API | Yes | `api/test/integration/` `answers.test.ts` · T-24, T-26 |
+| TC-37 | US-10 | AC-10.2 | Second verdict for an answered scenario → 409, first answer still stored | Integration/API | Yes | `api/test/integration/` `answers.test.ts` · T-26 |
+| TC-38 | US-10 | AC-10.3 | Verdict on another user's session → 403, nothing stored | Integration/API | Yes | `api/test/integration/` `answers.test.ts` · T-26 |
+| TC-39 | US-10 | AC-10.4 | Unknown session, or scenario not part of the session → 404 | Integration/API | Yes | `api/test/integration/` `answers.test.ts` · T-26 |
+| TC-40 | US-10 | AC-10.5 | Verdict on a completed session → 409 | Integration/API | Yes | `api/test/integration/` `answers.test.ts` · T-26 |
+| TC-41 | US-10 | AC-10.6 | Two choices *Phishing* / *Legitimate* and an optional indicator checklist; after submit the feedback of AC-10.1 is shown on the same screen | UI/component (also in the E2E journey) | Yes | `web/src/features/training/` `VerdictControls.test.tsx` · T-25; `e2e/tests/` `learner-journey.spec.ts` · T-47 |
+| TC-42 | US-11 | AC-11.1 | Completion of a fully answered session → 200 with identifier, completion time, counts and score; result stored and in the history | Integration/API | Yes | `api/test/integration/` `complete.test.ts` · T-27, T-74 |
+| TC-43 | US-11 | AC-11.2 | Score table 0/10→0, 1/3→33, 1/8→13, 3/8→38, 2/3→67, 7/8→88, 10/10→100 (round half up, whole-number formula, D-03) | Unit | Yes | `api/src/services/` `scoringService.test.ts` · T-28 |
+| TC-44 | US-11 | AC-11.3 | Completion with an unanswered scenario → 409 with `detail`; session stays open, no score, not in history; can be completed later (D-04) | Integration/API | Yes | `api/test/integration/` `complete.test.ts` · T-27, T-74 |
+| TC-45 | US-11 | AC-11.4 | Second completion → 409, stored result unchanged | Integration/API | Yes | `api/test/integration/` `complete.test.ts` · T-27, T-74 |
+| TC-46 | US-11 | AC-11.5 | Other user's session → 403; unknown session → 404; check order 404, 403, 409, 409 | Integration/API | Yes | `api/test/integration/` `complete.test.ts` · T-27, T-74 |
+| TC-47 | US-12 | AC-12.1 | Summary shows score, correct out of total and the list of wrongly answered scenarios | UI/component (also in the E2E journey) | Yes | `web/src/features/training/` `SummaryPage.test.tsx` · T-29; `e2e/tests/` `learner-journey.spec.ts` · T-47 |
+| TC-48 | US-12 | AC-12.2 | All verdicts correct → empty list and the "nothing missed" message | UI/component | Yes | `web/src/features/training/` `SummaryPage.test.tsx` · T-29 |
 
 ### 11.3 E4 Progress and E5 Admin dashboard
 
 | TC | Story | Criterion | What the test checks | Level | Auto | Location (planned) · task |
 |---|---|---|---|---|---|---|
-| TC-49 | US-13 | AC-13.1 | History lists the user's completed sessions newest first with date and score, one page at a time | Integration/API | Yes | `api/test/integration/` `results.test.ts` · T-30 |
-| TC-50 | US-13 | AC-13.2 | Completed sessions of other users are not in the list | Integration/API | Yes | `api/test/integration/` `results.test.ts` · T-30, T-09 |
-| TC-51 | US-13 | AC-13.3 | Trend table: first session → no trend; 70→80 improving; 80→80 flat; 80→79 declining; open sessions ignored (D-05) | Unit | Yes | Next to the trend function (`trend.test.ts` in `api` or `web`, decided in T-30) · T-30, T-31 |
-| TC-52 | US-13 | AC-13.4 | No completed session → empty list and the invitation to start a session | UI/component | Yes | `web/src/pages/history/` `HistoryPage.test.tsx` · T-31 |
-| TC-53 | US-13 | AC-13.5 (Could part) | Chart of the score over time for two or more sessions. Written only if FR-51 is built. | UI/component | Yes | `web/src/pages/history/` `HistoryPage.test.tsx` · T-31 |
-| TC-54 | US-14 | AC-14.1 | Admin creates a valid scenario → 201 with identifier, creation time and creating admin | Integration/API | Yes | `api/test/integration/` `admin-scenarios.test.ts` · T-34 |
-| TC-55 | US-14 | AC-14.2 | Admin lists (paged) and reads a scenario → 200 including the answer key | Integration/API | Yes | `api/test/integration/` `admin-scenarios.test.ts` · T-34 |
-| TC-56 | US-14 | AC-14.3 | Replace with valid data → 200 with the new state; unknown scenario → 404 | Integration/API | Yes | `api/test/integration/` `admin-scenarios.test.ts` · T-34 |
-| TC-57 | US-14 | AC-14.4 | Delete → 204 and the scenario is never offered in a new session; unknown scenario → 404 | Integration/API | Yes | `api/test/integration/` `admin-scenarios.test.ts` · T-34 |
-| TC-58 | US-14 | AC-14.5 | Missing required field, over-length text, 6 links, unknown field, unknown indicator code → 400 with `errors[]`, nothing stored | Integration/API | Yes | `api/test/integration/` `admin-scenarios.test.ts` · T-34 |
-| TC-59 | US-14 | AC-14.6 | Each successful create, update, delete writes exactly one audit event with actor, UTC timestamp, action, scenarioId and changed field names; no values (D-06) | Integration/API | Yes | `api/test/integration/` `admin-audit.test.ts` · T-34 |
-| TC-60 | US-14 | AC-14.7 | Rejected request (400, 403, 404) writes no audit event; no operation changes or deletes an event | Integration/API | Yes | `api/test/integration/` `admin-audit.test.ts` · T-34 |
-| TC-61 | US-15 | AC-15.1 | Admin opens scenario management → table of scenarios, one page at a time | UI/component | Yes | `web/src/pages/admin/` `ScenarioListPage.test.tsx` · T-35 |
-| TC-62 | US-15 | AC-15.2 | Invalid field → message next to the field, nothing saved; valid data → saved and shown in the table | UI/component | Yes | `web/src/pages/admin/` `ScenarioFormPage.test.tsx` · T-36 |
-| TC-63 | US-15 | AC-15.3 | Delete asks for confirmation; confirm removes the row, cancel deletes nothing | UI/component (also in the E2E admin journey) | Yes | `web/src/pages/admin/` `DeleteScenarioDialog.test.tsx` · T-37; `e2e/tests/` `admin-scenarios.spec.ts` · T-47 |
-| TC-64 | US-15 | AC-15.4 | Learner sees no administration entry; opening an administration address directly does not show the screen | UI/component (also in the E2E admin journey) | Yes | `web/src/pages/admin/` `ScenarioListPage.test.tsx` · T-35; `e2e/tests/` `admin-scenarios.spec.ts` · T-47 |
-| TC-65 | US-17 | AC-17.1 | Bootstrap values set and no such account → admin account with hashed password exists and can log in | Integration/API | Yes | `api/test/integration/` `bootstrap-admin.test.ts` · T-40 |
-| TC-66 | US-17 | AC-17.2 | Second start → no second account, existing account unchanged | Integration/API | Yes | `api/test/integration/` `bootstrap-admin.test.ts` · T-40 |
-| TC-67 | US-17 | AC-17.3 | Values missing → no admin account; start-up log says so and prints no secret | Integration/API | Yes | `api/test/integration/` `bootstrap-admin.test.ts` · T-40 |
+| TC-49 | US-13 | AC-13.1 | History lists the user's completed sessions newest first with date and score, one page at a time | Integration/API | Yes | `api/src/routes/` `me.results.test.ts` · T-30 |
+| TC-50 | US-13 | AC-13.2 | Completed sessions of other users are not in the list | Integration/API | Yes | `api/src/routes/` `me.results.test.ts` · T-30, T-09 |
+| TC-51 | US-13 | AC-13.3 | Trend table: first session → no trend; 70→80 improving; 80→80 flat; 80→79 declining; open sessions ignored (D-05) | Unit | Yes | Next to the trend function (`api/src/services/` `resultsService.test.ts`) · T-30, T-31 |
+| TC-52 | US-13 | AC-13.4 | No completed session → empty list and the invitation to start a session | UI/component | Yes | `web/src/features/history/` `HistoryPage.test.tsx` · T-31 |
+| TC-53 | US-13 | AC-13.5 (Could part) | Chart of the score over time for two or more sessions. Written only if FR-51 is built. | UI/component | Yes | `web/src/features/history/` `HistoryPage.test.tsx` · T-31 |
+| TC-54 | US-14 | AC-14.1 | Admin creates a valid scenario → 201 with identifier, creation time and creating admin | Integration/API | Yes | `api/test/integration/` `adminScenarios.test.ts` · T-34 |
+| TC-55 | US-14 | AC-14.2 | Admin lists (paged) and reads a scenario → 200 including the answer key | Integration/API | Yes | `api/test/integration/` `adminScenarios.test.ts` · T-34 |
+| TC-56 | US-14 | AC-14.3 | Replace with valid data → 200 with the new state; unknown scenario → 404 | Integration/API | Yes | `api/test/integration/` `adminScenarios.test.ts` · T-34 |
+| TC-57 | US-14 | AC-14.4 | Delete → 204 and the scenario is never offered in a new session; unknown scenario → 404 | Integration/API | Yes | `api/test/integration/` `adminScenarios.test.ts` · T-34 |
+| TC-58 | US-14 | AC-14.5 | Missing required field, over-length text, 6 links, unknown field, unknown indicator code → 400 with `errors[]`, nothing stored | Integration/API | Yes | `api/test/integration/` `adminScenarios.test.ts` · T-34 |
+| TC-59 | US-14 | AC-14.6 | Each successful create, update, delete writes exactly one audit event with actor, UTC timestamp, action, scenarioId and changed field names; no values (D-06) | Integration/API | Yes | `api/test/integration/` `adminScenarios.test.ts` · T-34 |
+| TC-60 | US-14 | AC-14.7 | Rejected request (400, 403, 404) writes no audit event; no operation changes or deletes an event | Integration/API | Yes | `api/test/integration/` `adminScenarios.test.ts` · T-34 |
+| TC-61 | US-15 | AC-15.1 | Admin opens scenario management → table of scenarios, one page at a time | UI/component | Yes | `web/src/features/admin/` `ScenarioListPage.test.tsx` · T-35 |
+| TC-62 | US-15 | AC-15.2 | Invalid field → message next to the field, nothing saved; valid data → saved and shown in the table | UI/component | Yes | `web/src/features/admin/` `ScenarioFormPage.test.tsx` · T-36 |
+| TC-63 | US-15 | AC-15.3 | Delete asks for confirmation; confirm removes the row, cancel deletes nothing | UI/component (also in the E2E admin journey) | Yes | `web/src/features/admin/` `DeleteScenarioDialog.test.tsx` · T-37; `e2e/tests/` `admin-scenarios.spec.ts` · T-47 |
+| TC-64 | US-15 | AC-15.4 | Learner sees no administration entry; opening an administration address directly does not show the screen | UI/component (also in the E2E admin journey) | Yes | `web/src/features/admin/` `ScenarioListPage.test.tsx` · T-35; `e2e/tests/` `admin-scenarios.spec.ts` · T-47 |
+| TC-65 | US-17 | AC-17.1 | Bootstrap values set and no such account → admin account with hashed password exists and can log in | Integration/API | Yes | `api/src/bootstrap/` `admin.test.ts` · T-40 |
+| TC-66 | US-17 | AC-17.2 | Second start → no second account, existing account unchanged | Integration/API | Yes | `api/src/bootstrap/` `admin.test.ts` · T-40 |
+| TC-67 | US-17 | AC-17.3 | Values missing → no admin account; start-up log says so and prints no secret | Integration/API | Yes | `api/src/bootstrap/` `admin.test.ts` · T-40 |
 | TC-68 | US-17 | AC-17.4 | No default administrator password in code or build artefacts; `.env.example` holds a placeholder only | Review (inspection) | No | Walkthrough sheet · T-71; security review · T-76 |
 | TC-69 | US-17 | AC-17.5 | The README describes how the operator sets the first-admin values | Review (inspection) | No | Walkthrough sheet · T-71 |
 
@@ -636,3 +636,4 @@ Evidence required at each submission (D-16):
 |---|---|---|---|
 | 1.0 | Sprint 1 | Erol Yağız Gemalmaz | Initial plan: objectives, scope, levels, entry and exit criteria, proposed coverage metric, security baseline, defect severities. |
 | 2.0 | 2026-11-15 | Erol Yağız Gemalmaz | Task T-64: tools of ADR-0001 named (plus axe and k6 from the NFR document); test levels with locations; three environments; entry and exit criteria per sprint; coverage metric fixed by D-07; security-case trace (D-16); NFR verification matrix for NFR-01 … NFR-37; test-case catalogue TC-01 … TC-80 for the 18 Must stories; defect workflow with `type:bug` and `severity:*` labels; RFC 7807 replaced by RFC 9457; the former reference to T-46 replaced by T-64. |
+| 2.1 | 2026-12-26 | Ali Kaan Demiralp | File names of the test cases, of the security-case trace (section 9.2) and of the NFR matrix changed from the planned to the as-built names (issue #180). The load test and the restart check are Node.js scripts instead of k6 and a shell script. |

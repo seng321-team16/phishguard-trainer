@@ -7,7 +7,7 @@
 | Date | 2026-11-16 |
 | Owner | Duhan Kaan Şenol (`ThatsKafiBRO`) – Requirements & UX Engineer |
 | Team | SENG 321 – Team 16 |
-| Related tasks | T-80 (this document and `docs/final/usability/`), T-56 (NFR-07, NFR-08, QM-07, QM-08), T-59 (user flows), T-47 (end-to-end test report, defect E2E-D01), T-79 (traceability: NFR-07 and NFR-08 open), T-89 (final submission) |
+| Related tasks | T-80 (this document and `docs/final/usability/`), T-56 (NFR-07, NFR-08, QM-07, QM-08), T-59 (user flows), T-47 (end-to-end tests), T-79 (traceability: NFR-07 and NFR-08 open), T-89 (final submission) |
 | Related stories | Process task; the evaluated journey covers US-01, US-02, US-08 … US-13 |
 
 ---
@@ -81,11 +81,11 @@ The complete facilitator guide, the form and the sheets are in the kit:
 
 ## 4 What the automated checks already say
 
-The usability test is the only check with real users. Before it, the following facts are known from the end-to-end test report (`docs/final/E2E-Test-Report.md`); they are places to watch, not results of this evaluation.
+The usability test is the only check with real users. Before it, the following facts are known from the end-to-end test report (`docs/final/Integration-and-E2E-Test-Report.md`); they are places to watch, not results of this evaluation.
 
 | Known fact | Source | What to watch in the sessions |
 |---|---|---|
-| For 3 of the 30 seed scenarios the *Next scenario* button lay below the visible part of the feedback panel at 1366×768 (defect E2E-D01, severity Low). It was fixed on 2026-11-17; the button is now visible without scrolling for all 30 seed scenarios. | E2E report, section 8 | Is the button found at once on SCR-05? A participant who has to look for it is a new observation, not E2E-D01. |
+| For 3 of the 30 seed scenarios the *Next scenario* button lay below the visible part of the feedback panel at 1366×768. It was fixed on 2026-11-17; the button is now visible without scrolling for all 30 seed scenarios. | E2E report, section 8 | Is the button found at once on SCR-05? A participant who has to look for it is a new observation, not E2E-D01. |
 | After a successful registration the user is sent to the login screen and must log in (design choice of FLOW-01). | User flows, FLOW-01 | Is the second step expected? It is inside the NFR-07 clock. |
 | The password must have 12 to 128 characters. | SRS FR-01, FLOW-01 step 3 | How many registration attempts are needed? |
 | Automated accessibility scan: 0 violations; keyboard-only journey passes. | E2E report | No action; reported under NFR-10 … NFR-14, not here. |

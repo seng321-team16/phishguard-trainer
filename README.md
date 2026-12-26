@@ -36,12 +36,12 @@ A web-based phishing-awareness **simulator**. Learners judge fictional emails, r
 | Architecture decisions | [ADR index](docs/adr/README.md) |
 | Quality | [Test plan](docs/qa/Test-Plan.md), [acceptance criteria review](docs/qa/Acceptance-Criteria-Review.md), [OpenAPI error review](docs/qa/OpenAPI-Error-Review.md) |
 | Process | [Decision log](docs/process/decision-log.md), [Sprint 2 retrospective](docs/process/sprint-2-retrospective.md), [Sprint 3 retrospective](docs/process/sprint-3-retrospective.md) |
-| Final | [Integration and E2E test report](docs/final/Integration-and-E2E-Test-Report.md), [static analysis](docs/final/Static-Analysis.md), [requirements traceability](docs/final/Requirements-Traceability.md) |
+| Final | [Final submission](docs/final/00-Final-Submission.md), [Integration and E2E test report](docs/final/Integration-and-E2E-Test-Report.md), [static analysis](docs/final/Static-Analysis.md), [requirements traceability](docs/final/Requirements-Traceability.md), [architecture as built](docs/final/Architecture-As-Built.md), [deployment guide](docs/final/Deployment-Guide.md), [security review](docs/final/Security-Review.md), [usability evaluation](docs/final/Usability-Evaluation.md) |
 | Contract | [OpenAPI](api/openapi.yaml) |
 
 ## Development
 
-The repository is an npm workspaces monorepo: `api` (Express), `web` (React + Vite), `e2e` (Playwright) and `packages/contract` (TypeScript types generated from `api/openapi.yaml`). Node.js 20 LTS is required (see `.nvmrc`).
+The repository is an npm workspaces monorepo: `api` (Express), `web` (React + Vite), `e2e` (Playwright) and `packages/contract` (TypeScript types generated from `api/openapi.yaml`). The product runs on Node.js 20 LTS (see `.nvmrc`); the web and end-to-end tests need Node.js 22.22 or newer ([ADR-0007](docs/adr/0007-node-versions-for-product-and-test-tooling.md)).
 
 | Step | Command | What it does |
 |---|---|---|
@@ -90,12 +90,15 @@ Open `http://localhost:8080`. The API is reached through the same origin; `GET h
 | Service | Image | Role |
 |---|---|---|
 | `db` | `postgres:16-alpine` | Database with a named volume (`db-data`); not published to the host |
-| `api` | built from `api/Dockerfile` | Starts when `db` is healthy; runs `npm run start:prod` (migrations, seed, first-admin bootstrap, server) |
+| `migrate` | built from `api/Dockerfile` (target `migrate`) | One-shot job: migrations and seed, then exits |
+| `api` | built from `api/Dockerfile` | Starts when `migrate` has ended without an error; first-admin bootstrap, then the server |
 | `web` | built from `web/Dockerfile` | nginx serving the web client on port 8080 and proxying `/api/` to `api`; starts when `api` is healthy |
 
 - Configuration and secrets come only from `.env` (never committed). `POSTGRES_USER`, `POSTGRES_PASSWORD` and `POSTGRES_DB` must match the values inside `DATABASE_URL`.
 - Stop with `docker compose down`. Add `-v` to delete the database volume as well and start from an empty database next time.
 - Integration tests use a separate, disposable database: `docker compose --profile test up -d db-test` starts PostgreSQL on `localhost:5433` with in-memory (tmpfs) storage; connect with `TEST_DATABASE_URL` from `.env.example`.
+
+- **HTTPS:** the stack speaks plain HTTP and is meant for `http://localhost:8080`. An installation that other machines can reach must be behind a TLS proxy; see the [deployment guide](docs/final/Deployment-Guide.md), section 12.
 
 ### First administrator
 

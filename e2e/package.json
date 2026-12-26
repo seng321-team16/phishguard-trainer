@@ -1,6 +1,6 @@
 {
   "name": "@phishguard/e2e",
-  "version": "0.3.0",
+  "version": "1.0.0",
   "private": true,
   "description": "End-to-end tests of the running Compose stack (Playwright)",
   "license": "Apache-2.0",
