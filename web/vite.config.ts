@@ -18,7 +18,8 @@ export default defineConfig({
     include: ['src/**/*.test.{ts,tsx}', 'test/*.test.{ts,tsx}'],
     coverage: {
       provider: 'v8',
-      reporter: ['text', 'lcov', 'json-summary'],
+      // lcov paths relative to the repository root, so that SonarQube can match them.
+      reporter: ['text', ['lcov', { projectRoot: '..' }], 'json-summary'],
       // Sprint 3 gate: the build fails if web line coverage drops below 80%.
       thresholds: { lines: 80 },
       // One coverage/ folder at the repository root, one sub-folder per workspace.
