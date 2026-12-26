@@ -22,4 +22,17 @@ describe('loadConfig', () => {
     expect(() => loadConfig({ JWT_SECRET: 'short' })).toThrow(/JWT_SECRET/);
     expect(() => loadConfig({ JWT_SECRET: 'short' })).not.toThrow(/short/);
   });
+
+  it('rejects the placeholder JWT_SECRET of .env.example', () => {
+    expect(() => loadConfig({ JWT_SECRET: 'change-me-to-a-long-random-value' })).toThrow(
+      /JWT_SECRET/,
+    );
+  });
+
+  it('requires JWT_SECRET in production', () => {
+    expect(() => loadConfig({ NODE_ENV: 'production' })).toThrow(/JWT_SECRET/);
+    expect(
+      loadConfig({ NODE_ENV: 'production', JWT_SECRET: 'a-real-secret-0123456789' }).JWT_SECRET,
+    ).toBe('a-real-secret-0123456789');
+  });
 });

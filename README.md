@@ -79,7 +79,7 @@ Configuration comes from environment variables; copy `.env.example` to `.env` wh
 The whole stack (PostgreSQL, API, web) runs with Docker Compose. Only Docker is required (Docker Desktop, or Docker Engine with the Compose plugin).
 
 ```bash
-cp .env.example .env          # then replace the change-me values
+cp .env.example .env          # then replace the change-me values (JWT_SECRET and ADMIN_BOOTSTRAP_PASSWORD; the API refuses to start otherwise)
 docker compose up --build
 ```
 
