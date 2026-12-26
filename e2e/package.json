@@ -1,0 +1,16 @@
+{
+  "name": "@phishguard/e2e",
+  "version": "0.3.0",
+  "private": true,
+  "description": "End-to-end tests of the running Compose stack (Playwright)",
+  "license": "Apache-2.0",
+  "type": "module",
+  "scripts": {
+    "e2e": "playwright test",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.0",
+    "@types/node": "^20.19.43"
+  }
+}

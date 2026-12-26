@@ -21,6 +21,7 @@ A web-based phishing-awareness **simulator**. Learners judge fictional emails, r
 | `api/` | Backend service and the OpenAPI contract (`api/openapi.yaml`) |
 | `web/` | Web client |
 | `packages/contract/` | TypeScript types generated from the OpenAPI contract |
+| `e2e/` | End-to-end tests (Playwright) |
 | `deploy/` | Deployment configuration (nginx); the Compose file is `docker-compose.yml` in the repository root |
 | `docs/` | Project documentation, one folder per sprint plus `adr/`, `qa/`, `process/` and `product/` |
 | `.github/` | Issue and pull request templates, CODEOWNERS, automation |
@@ -39,7 +40,7 @@ A web-based phishing-awareness **simulator**. Learners judge fictional emails, r
 
 ## Development
 
-The repository is an npm workspaces monorepo: `api` (Express), `web` (React + Vite) and `packages/contract` (TypeScript types generated from `api/openapi.yaml`). Node.js 20 LTS is required (see `.nvmrc`).
+The repository is an npm workspaces monorepo: `api` (Express), `web` (React + Vite), `e2e` (Playwright) and `packages/contract` (TypeScript types generated from `api/openapi.yaml`). Node.js 20 LTS is required (see `.nvmrc`).
 
 | Step | Command | What it does |
 |---|---|---|
@@ -118,6 +119,18 @@ What happens at each start:
 | No admin account yet and the password is the example value, the password or username breaks the rules above, or the username already belongs to a learner | The API refuses to start. The log line `API failed to start` names the variable to fix; `docker compose logs api` shows it. |
 
 The account needs an email address in the database, but the application never sends mail: the admin gets the placeholder `<username>@phishguard.test` (lower-cased).
+
+## End-to-end tests
+
+The Playwright tests in `e2e/` drive the running Compose stack in Chromium: registration and login, one training session with its history entry, scenario create, edit and delete by the administrator, and the refusal of a learner on the admin screen and API.
+
+```bash
+npx playwright install chromium   # once
+docker compose up --build -d
+npm run e2e
+```
+
+The administrator test reads `ADMIN_BOOTSTRAP_USERNAME` and `ADMIN_BOOTSTRAP_PASSWORD` from `.env`. They must be the values the account was created with; `docker compose down -v` resets the database. Set `E2E_BASE_URL` to test another address. Each run leaves its test accounts in the database.
 
 ## Contributing
 
