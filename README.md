@@ -133,6 +133,14 @@ npm run e2e
 
 The administrator test reads `ADMIN_BOOTSTRAP_USERNAME` and `ADMIN_BOOTSTRAP_PASSWORD` from `.env`. They must be the values the account was created with; `docker compose down -v` resets the database. Set `E2E_BASE_URL` to test another address. Each run leaves its test accounts in the database.
 
+The specs cover the main journeys on a laptop and a phone viewport, keyboard-only use, accessibility (axe), the security headers and the login rate limit. Optional runs against the same stack:
+
+| Command | What it does |
+|---|---|
+| `npm run e2e` with `E2E_ALL_BROWSERS=1` | Repeats the learner journey in Firefox (`npx playwright install firefox`) and in Microsoft Edge |
+| `npm run perf` | Response times with 20 simulated learners for two minutes (NFR-03) |
+| `npm run restart-check` | Stored data survives a restart and a stop and start of the stack (NFR-16); stops and starts the containers, keeps the volume |
+
 ## Contributing
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) and [CONTRIBUTIONS.md](CONTRIBUTIONS.md) (individual contributions). Security issues: see [SECURITY.md](SECURITY.md).

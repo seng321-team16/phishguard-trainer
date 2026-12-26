@@ -23,9 +23,11 @@
     "test": "npm run test --workspaces --if-present",
     "test:coverage": "npm run test:coverage --workspaces --if-present",
     "e2e": "npm run e2e -w @phishguard/e2e",
+    "perf": "node e2e/perf/session-flow.mjs",
+    "restart-check": "node e2e/perf/restart-check.mjs",
     "build": "npm run build --workspaces --if-present",
     "typecheck": "npm run typecheck --workspaces --if-present",
-    "audit:prod": "npm audit --audit-level=critical --omit=dev",
+    "audit:prod": "npm audit --audit-level=high --omit=dev",
     "audit:all": "npm audit --audit-level=high",
     "licences": "npx --yes license-checker@25.0.1 --excludePrivatePackages --json --out node_modules/.cache/phishguard/licences.json",
     "licences:check": "node --input-type=commonjs -e \"const fs=require('fs');const d=JSON.parse(fs.readFileSync('node_modules/.cache/phishguard/licences.json','utf8'));const bad=[];const n={};for(const [p,v] of Object.entries(d)){const l=[].concat(v.licenses).join(' OR ');n[l]=(n[l]||0)+1;if(l.replace(/[()*]/g,'').split(/ OR /i).every((a)=>/\\bA?GPL/i.test(a)))bad.push(p+': '+l)}Object.entries(n).sort((a,b)=>b[1]-a[1]).forEach((e)=>console.log(e[1]+'\\t'+e[0]));if(bad.length){console.error('GPL or AGPL licence found:\\n'+bad.join('\\n'));process.exit(1)}console.log('No GPL or AGPL licence among '+Object.keys(d).length+' third-party packages.')\"",
@@ -48,6 +50,7 @@
   },
   "overrides": {
     "deepmerge-ts": "^8.0.2",
+    "effect": "^3.22.6",
     "postman-collection": {
       "lodash": "^4.18.1"
     }
