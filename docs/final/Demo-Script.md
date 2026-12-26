@@ -3,8 +3,8 @@
 | Field | Value |
 |---|---|
 | Project | PhishGuard Trainer – a phishing-awareness simulator |
-| Version | 1.1 (timings are planned values; they are confirmed or changed in the rehearsal, section 9) |
-| Date | 2026-11-16 |
+| Version | 1.2 (timings are planned values; they are confirmed or changed in the rehearsal, section 9) |
+| Date | 2026-12-26 |
 | Owner | Furkan Berkay Öztürk (`Areca0`) – Scrum Master |
 | Team | SENG 321 – Team 16 |
 | Related tasks | T-83 (this script and the [defence outline](Defense-Outline.md)), T-77 (deployment guide), T-43 (clean-machine check), T-47 (end-to-end tests), T-76 (security review), T-59 (user flows), T-84 … T-88 (personal defence notes), T-89 (final submission), T-90 (release) |
@@ -20,8 +20,8 @@
 | Who speaks? | All five members, each about their own work (section 2). |
 | What is shown? | The happy path of a learner (FLOW-01, FLOW-03, FLOW-04), the admin side (FLOW-05, FLOW-06), and one security moment: the login rate limit (**429**) and a learner who calls an admin operation (**403**). |
 | On what? | The shipped product: `docker compose up` on the demo laptop, `http://localhost:8080`, Google Chrome. Nothing is mocked. |
-| What if it fails? | Three fallback levels (section 7): restart the stack (20 s), the recorded video, the screenshots in the repository. |
-| Were the commands tried? | Yes. The data script and the security commands of sections 4 and 6 were run on 16 November 2026 against the Compose stack (section 10). The timings were not rehearsed with people yet. |
+| What if it fails? | Three fallback levels (section 7): restart the stack (about 20 s), the recorded video (**pending** – not recorded yet), the screenshots in the repository. |
+| Were the commands tried? | Partly. The data script and the security commands of sections 4 and 6 were run on 16 November 2026 against the Compose stack of the working copy (section 10). On 26 December 2026 the commands were checked against the files of the official repository, but not run again. **Pending:** a rehearsal with people; no timing has been measured. |
 
 ---
 
@@ -50,7 +50,7 @@ Rules for everybody:
 |---|---|
 | Laptop | The demo laptop with Git, Docker Desktop and Node.js 20 or newer (Node.js is needed only for the data script and block 7) |
 | Display | 1920×1080 or larger, browser zoom 100 %. 1366×768 also works since the fix of E2E-D01 (2026-11-17): the *Next scenario* button is visible without scrolling for all 30 seed scenarios. |
-| Browser | Google Chrome, two windows: **window A** (normal) for the learner, **window B** (incognito) for the admin. Open item E2E-O4 of the test report asks to show the journey in Chrome itself. |
+| Browser | Google Chrome, two windows: **window A** (normal) for the learner, **window B** (incognito) for the admin. The automated tests use Chromium, the engine of Chrome ([traceability](Requirements-Traceability.md), section 5.3), so the demo shows the journey in Chrome itself. |
 | Terminal | Git Bash in the repository root, font size 16 or larger, two tabs: **tab 1** stack, **tab 2** security commands |
 | Network | Not needed during the demo. The images are built before (section 4). |
 | Stopwatch | Phone of the timekeeper |
@@ -77,25 +77,27 @@ Run everything in Git Bash in the repository root (the folder with `docker-compo
 ```bash
 git clone https://github.com/seng321-team16/phishguard-trainer.git
 cd phishguard-trainer
-git checkout v1.0.0                 # the release tag of T-90; until it exists: develop
+git checkout v1.0.0                 # the release tag of T-90; until it exists: develop (pending, see below)
 cp .env.example .env
 # in .env replace JWT_SECRET (openssl rand -hex 32), ADMIN_BOOTSTRAP_PASSWORD (12+ characters)
 # and POSTGRES_PASSWORD (the same value inside DATABASE_URL) - Deployment Guide, section 4
-docker compose up --build -d --wait   # first start: about 3 minutes (161 s measured)
+docker compose up --build -d --wait   # first start: 56 s on a fresh GitHub runner; longer on a slower laptop
 npm ci                                # only for block 7
 npx playwright install chromium       # only for block 7
 ```
 
 Then record the fallback video (section 7.2) and run the rehearsal (section 9).
 
+**Release tag – pending.** On 26 December 2026 the official repository has the tags `v0.1.0`, `v0.2.0` and `v0.3.0` only; `v1.0.0` does not exist yet. Use `develop` until the tag is seen with `git ls-remote --tags origin`.
+
 ### 4.2 Thirty minutes before: clean state
 
 ```bash
 docker compose down -v                # deletes the database volume: no old accounts, no old results
-docker compose up -d --wait           # 20 s; migrations, 30 seed scenarios, first admin
-docker compose ps                     # db, api, web: all "healthy"
+docker compose up -d --wait           # about 20 s; migrate (migrations, 30 seed scenarios) ends, then api creates the first admin
+docker compose ps                     # db, api, web: all "healthy" (migrate has exited)
 curl -s http://localhost:8080/api/v1/health        # {"status":"ok"}
-docker compose logs api | grep -E "seed|admin"     # "[seed] Scenarios: 30 added" and "First admin account created"
+docker compose logs migrate api | grep -E "seed|admin"   # "[seed] Scenarios: 30 added, 0 already present" and "First admin account created"
 ```
 
 ### 4.3 Demo data
@@ -169,12 +171,12 @@ Do **not** log in before the demo: a token lives 60 minutes and a reload ends th
 
 | Time | Do | Say (key points) |
 |---|---|---|
-| 0:40 | Terminal tab 1: show the `docker compose ps` output. | "One command, `docker compose up`, starts three containers: PostgreSQL, the API and nginx. Health checks decide the order." |
+| 0:40 | Terminal tab 1: show the `docker compose ps` output. | "One command, `docker compose up`, starts PostgreSQL, a one-shot `migrate` job, the API and nginx. Health checks and the exit code of `migrate` decide the order." |
 | 1:00 | Run `curl -s http://localhost:8080/api/v1/health`. | "Only nginx publishes a port, 8080. The API and the database cannot be reached from the host." |
-| 1:15 | Run `docker compose logs api \| grep -E "seed\|admin"`. | "At every start the API applies the migrations, loads the 30 seed scenarios and creates the first admin from `.env`. There is no default password, and the API refuses to start with the example secrets." |
-| 1:30 | – | "From a clean machine this start takes 20 seconds; the limit of our requirement is 180." *Skip if late.* |
+| 1:15 | Run `docker compose logs migrate api \| grep -E "seed\|admin"`. | "At every start the `migrate` job applies the migrations and loads the 30 seed scenarios, then exits; only then does the API start and create the first admin from `.env`. There is no default password, and the API refuses to start with the example secrets." |
+| 1:30 | – | "With the images already built the stack was healthy in 20 seconds; the limit of our requirement is 180. On a fresh GitHub runner the first start with download and build took 56 seconds." *Skip if late.* |
 
-The stack is already running. Do not start it live: the first build takes about three minutes.
+The stack is already running. Do not start it live: the first build takes too long for the demo.
 
 ### Block 3 – Learner journey (1:40 – 4:40) – Duhan Kaan Şenol
 
@@ -248,8 +250,8 @@ Scenario to paste (invented brand, reserved domains):
 |---|---|---|
 | 8:30 | Terminal tab 1: paste command **T1** (section 6). A Chromium window opens and plays the journey. | "What you saw by hand is also an automated test. This is E2E-01: register, log in, ten scenarios, summary, history, in a real browser against the same stack." |
 | 8:50 | While it runs. | "The test does not know the answers. It gives alternating verdicts and then compares three places: the ten feedback panels, the summary and the history. They only agree if the API judges, counts and stores correctly." |
-| 9:10 | The terminal shows `1 passed`. | "The whole suite has 29 end-to-end tests in Chromium, Firefox and Edge and at phone size: all 29 pass." |
-| 9:25 | – | "Below that are 1 645 unit, component and integration tests. Every one of the 14 API operations has a success and an error test, and an accessibility scan of every screen reports no violation." *Skip if late.* |
+| 9:10 | The terminal shows `1 passed`. | "In CI, 36 end-to-end tests pass in Chromium at laptop and phone size. The all-browser run, with the learner journey also in Firefox and Edge, has 38 tests, and all 38 pass." |
+| 9:25 | – | "Below that are 1,679 unit, component and integration tests, all passing, with one `todo` for the registration limit that is not built. Line coverage is 98.82 % for the API and 98.31 % for the web application; the gate is 80 %. The accessibility scans report no serious or critical violation in 46 scans." *Skip if late.* |
 
 ### Block 8 – Closing (9:40 – 10:00) – Furkan Berkay Öztürk
 
@@ -300,7 +302,7 @@ curl -s -o /dev/null -w "HTTP %{http_code}\n" http://localhost:8080/api/v1/admin
 npm run e2e -w @phishguard/e2e -- --headed --project=chromium learner-journey
 ```
 
-The suite waits for the health check of the running stack and reads the admin account from `.env` in the repository root (`e2e/support/env.ts`); the learner journey registers its own user with a random name. No password is typed or shown.
+The suite runs against the already running stack and loads `.env` from the repository root (`e2e/playwright.config.ts`); the admin account is read from `ADMIN_BOOTSTRAP_USERNAME` and `ADMIN_BOOTSTRAP_PASSWORD` (`e2e/support/env.ts`), and the learner journey registers its own user with a random name. No password is typed or shown.
 
 ---
 
@@ -316,38 +318,38 @@ Decide fast: **if a problem is not solved within 30 seconds, go one level down.*
 | "Something went wrong" or `502 Bad Gateway` | The API container is restarting | Terminal: `docker compose ps`, then `docker compose up -d --wait` (20 s). Meanwhile the speaker explains the architecture. |
 | Login answers 429 for an account that is needed | The rate-limit window of that username is still open | Wait for the countdown, or use another account. The counters are also empty after `docker compose restart api`. |
 | Port 8080 is busy, or Docker is not running | Laptop state | Start Docker Desktop; if it takes longer than 30 seconds: level 2. |
-| Block 7: the browser does not open or the test fails | Playwright browser missing, or `npm ci` not run | Skip the run and show the HTML report of the rehearsal: `npm run report -w @phishguard/e2e`, or figure 1 of the [E2E Test Report](E2E-Test-Report.md). |
+| Block 7: the browser does not open or the test fails | Playwright browser missing, or `npm ci` not run | Skip the run and show the HTML report of the rehearsal run, which the reporter of `e2e/playwright.config.ts` writes: `npx playwright show-report e2e/playwright-report` (to be tried in the rehearsal), or name the results of the [Integration and E2E Test Report](Integration-and-E2E-Test-Report.md), section 1. |
 | The *Next scenario* button is not visible | Browser zoom above 100 %, or a display smaller than 1366×768 | Set the zoom to 100 % (Ctrl+0); if that is not enough, scroll inside the feedback panel or press Tab. |
 
 ### 7.2 Level 2 – recorded video
 
-A screen recording of the whole demo, made in the rehearsal on the demo laptop from the release version, without sound; the speakers narrate live with the same script and the same timings.
+A screen recording of the whole demo, made in the rehearsal on the demo laptop from the release version, without sound; the speakers narrate live with the same script and the same timings. **Pending:** the video has not been recorded yet; the table gives the planned file names and places.
 
 | Item | Value |
 |---|---|
 | File name | `PhishGuard-Trainer-Demo-v1.0.0.mp4` (1920×1080, about 10 minutes) |
 | Copy 1 | Demo laptop: `C:\demo\phishguard\PhishGuard-Trainer-Demo-v1.0.0.mp4`, already open and paused in a media player before the demo starts |
 | Copy 2 | USB stick of the Scrum Master, the same file name in the root folder |
-| Copy 3 | Team cloud folder – link: `TODO(SM)` (also given in the final submission document, T-89) |
+| Copy 3 | Team cloud folder – link: **pending**. No video has been recorded on 26 December 2026, and the [final submission](00-Final-Submission.md) gives no video link. |
 | Not in Git | The video is not committed to the repository because of its size. |
 
 How to switch: the Scrum Master says "we continue with the recording of the same steps", brings the player to the front and jumps to the start time of the current block (the times of section 5 are the times in the video).
 
 ### 7.3 Level 3 – screenshots in the repository
 
-If neither the stack nor the video can be shown (for example another computer must be used), open these files from the repository; they were taken by the automated tests and the acceptance walkthrough.
+If neither the stack nor the video can be shown (for example another computer must be used), open these files from the official repository. They were taken in the MVP acceptance walkthrough of Sprint 3 ([walkthrough](../sprint-3/MVP-Acceptance-Walkthrough.md)), so they show the product of `v0.3.0`. The folder `e2e/evidence/` of earlier versions of this script does not exist in the official repository.
 
 | Block | File |
 |---|---|
-| 3 – scenario | `e2e/evidence/laptop-scr-04-inbox-scenario-view.png` |
-| 3 – feedback | `e2e/evidence/laptop-scr-05-feedback-panel.png` |
-| 3 – summary, history | `e2e/evidence/laptop-scr-06-session-summary.png`, `e2e/evidence/laptop-scr-07-score-history.png` |
-| 3 – phone width | `e2e/evidence/phone-scr-04-inbox-scenario-view.png`, `e2e/evidence/phone-scr-05-feedback-panel.png` |
-| 4 – statistics | `e2e/evidence/laptop-scr-10-admin-statistics.png` |
-| 5 – form messages, delete dialog | `e2e/evidence/laptop-scr-09-admin-scenario-form-field-messages.png`, `e2e/evidence/laptop-scr-08-delete-confirmation-dialog.png` |
-| 6 – 429 | `e2e/evidence/laptop-e2e-02-login-rate-limited.png` |
-| 6 – forbidden | `e2e/evidence/laptop-scr-11-forbidden.png` |
-| Everything else | `docs/sprint-3/evidence/` (59 files of the acceptance walkthrough) |
+| 3 – scenario | `docs/sprint-3/evidence/AC-09.1-inbox-message-laptop.png` |
+| 3 – feedback | `docs/sprint-3/evidence/AC-10.6-feedback-panel.png` |
+| 3 – summary, history | `docs/sprint-3/evidence/AC-12.1-session-summary.png`, `docs/sprint-3/evidence/AC-13.3-history-trend.png` |
+| 3 – phone width | `docs/sprint-3/evidence/AC-09.3-inbox-message-phone.png`, `docs/sprint-3/evidence/AC-09.3-feedback-phone.png` |
+| 4 – statistics | **No screenshot in the repository** (the statistics screen, US-16, was merged after the walkthrough). Pending: take one in the rehearsal and keep it with the video. |
+| 5 – form messages, preview, delete dialog | `docs/sprint-3/evidence/AC-15.2-form-validation.png`, `docs/sprint-3/evidence/AC-05.3-admin-form-preview.png`, `docs/sprint-3/evidence/AC-15.3-delete-confirmation.png` |
+| 6 – 429 | `docs/sprint-3/evidence/AC-04.1-login-rate-limited.png` |
+| 6 – forbidden | `docs/sprint-3/evidence/AC-15.4-learner-opens-admin-address.png` |
+| Everything else | `docs/sprint-3/evidence/` (59 files of the acceptance walkthrough); SonarQube: `docs/final/evidence/sonar-overview.png` |
 
 ### 7.4 If a speaker is missing
 
@@ -370,8 +372,8 @@ Every member reads the whole script, not only their own block.
 | Do not reload a page and do not type an address while logged in. | The login ends (token in memory only, limit L-02 of the as-built architecture). |
 | Do not use `demo.learner` for the wrong-password attempts. | It would be locked for up to 60 seconds and command S2 would print 429 instead of 403. |
 | Do not show `.env` on the projector. | It holds the admin password and the signing key. |
-| Do not claim more than the reports say. | The CI workflow has not been seen running on GitHub from the working repository, the response time under load (NFR-03) was not measured, and the usability evaluation (NFR-07, NFR-08) has no results on the date of this script. Check the state before the defence ([defence outline](Defense-Outline.md), section 5). |
-| Two Prisma notices in the API log look like warnings. | They are harmless (Clean-Machine Verification, O-01). Block 2 filters the log with `grep`, so they are not shown. |
+| Do not claim more than the reports say. | On 26 December 2026: no usability session was held, NFR-07 and NFR-08 are open and there is no SUS score; registration is not rate limited (FR-16); the release tag `v1.0.0` does not exist yet. CI on GitHub and the response time under load (NFR-03) are now evidenced and may be named. Check the state before the defence ([defence outline](Defense-Outline.md), section 5). |
+| Two Prisma notices in the log of `migrate` look like warnings. | They are harmless ([Deployment Guide](Deployment-Guide.md), section 10). Block 2 filters the log with `grep`, so they are not shown. |
 | The statistics count more users than were registered. | `Users` includes the admin and the internal account `seed-library` that owns the seed scenarios (limit L-10). |
 
 ---
@@ -384,7 +386,8 @@ To be done by the whole team on the demo laptop, at least once, after the releas
 - [ ] Sections 4.2 and 4.3 run; the output is as expected.
 - [ ] Full run with the stopwatch; the real time of each block is written next to its planned time in section 5. If the total is over 10:00, drop the rows marked *Skip if late* first.
 - [ ] Every member has spoken their block and one other member can take it over (section 7.4).
-- [ ] The fallback video is recorded during a clean run and the three copies exist (section 7.2); the link replaces `TODO(SM)`.
+- [ ] The fallback video is recorded during a clean run and the three copies exist (section 7.2); the link replaces the word *pending* in section 7.2.
+- [ ] A screenshot of the statistics screen is taken for level 3 (section 7.3).
 - [ ] Level 1 was practised once: `docker compose restart api` during block 3, then log in again.
 - [ ] Command T1 of block 7 passes on the demo laptop against the hand-started stack.
 - [ ] `demo-paste.txt` is on the laptop and holds no line that must not be seen.
@@ -399,10 +402,11 @@ To be done by the whole team on the demo laptop, at least once, after the releas
 | Data script of section 4.3 | Run on 16 November 2026 against the Compose stack of the working copy (started with `node e2e/scripts/stack.mjs up`, the same `docker-compose.yml`): `201`, `201`, two sessions completed with `200` (scores 20 and 80). Run a second time: `409`, `409`, two more sessions. |
 | S1 | `401` five times, then `429`; the full answer is `application/problem+json` with `Retry-After: 60`. |
 | S2, S3 | `403` with the body shown in section 6; `401` without a token. The token extraction with `sed` was checked on the real login answer. |
-| T1 | Not run for this script. The command is the one of the E2E Test Report (section 13); the journey itself passed in the runs of that report. That the suite finds the admin account of a hand-started stack in `.env` was read from `e2e/support/env.ts`, not tried. It is part of the rehearsal. |
-| Screen texts and button names | Taken from the user flows, the E2E Test Report and the web code (`web/src/layout/Header.tsx`, `web/src/features/admin/`). |
+| T1 | Not run for this script. On 26 December 2026 the command was checked against the official repository: the project `chromium` and the spec `learner-journey.spec.ts` exist in `e2e/playwright.config.ts` and `e2e/tests/`, and `npm run e2e` is the command of the [Integration and E2E Test Report](Integration-and-E2E-Test-Report.md), section 8; the journey passed in the runs of that report. That the suite finds the admin account of a hand-started stack in `.env` was read from `e2e/playwright.config.ts` and `e2e/support/env.ts`, not tried. It is part of the rehearsal. |
+| Screen texts and button names | Taken from the user flows, the end-to-end test report of 16 November and the web code (`web/src/layout/Header.tsx`, `web/src/features/admin/`). |
 | Timings | Planned, not measured. The rehearsal (section 9) measures them. |
-| Start from the official repository at the tag `v1.0.0` | Not possible yet: the tag does not exist on the date of this script. Section 4.1 repeats the steps of the Deployment Guide, which were run on the working copy. |
+| Start from the official repository at the tag `v1.0.0` | Not possible yet: on 26 December 2026 the tag does not exist (`git ls-remote --tags origin` lists `v0.1.0`, `v0.2.0` and `v0.3.0`). Section 4.1 repeats the steps of the Deployment Guide, section 4. |
+| Changes of 26 December 2026 | Checked against the files of the official repository, **not run**: the log command of sections 4.2 and 5 now reads the `migrate` service, because the seed runs there (`docker-compose.yml`, `api/prisma/seed.ts`); the start times are those of the Deployment Guide, section 4; the test numbers are those of the Integration and E2E Test Report, sections 1 and 5; the 403 body of S2 matches `FORBIDDEN_DETAIL` in `api/src/errors/http-error.ts`. The screenshots of section 7.3 exist in `docs/sprint-3/evidence/`. |
 
 ---
 
@@ -412,3 +416,4 @@ To be done by the whole team on the demo laptop, at least once, after the releas
 |---|---|---|---|
 | 1.0 | 2026-11-16 | Furkan Berkay Öztürk | First version for the Final sprint (task T-83). |
 | 1.1 | 2026-11-18 | Furkan Berkay Öztürk | Defect E2E-D01 is fixed (2026-11-17): display advice in section 3, the spoken line at 9:10 (all 29 end-to-end tests pass) and the fallback row of section 7 updated. |
+| 1.2 | 2026-12-26 | Furkan Berkay Öztürk | Brought to the state of the official repository on 26 December 2026: test numbers and coverage in block 7, start times and the one-shot `migrate` service in sections 4 and 5 (log command now reads `migrate` and `api`), links to `Integration-and-E2E-Test-Report.md` and the Deployment Guide instead of the removed reports, level 3 screenshots from `docs/sprint-3/evidence/`. Release tag `v1.0.0`, fallback video and rehearsal marked as pending. |
