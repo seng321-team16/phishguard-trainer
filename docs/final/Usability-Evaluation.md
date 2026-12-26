@@ -85,7 +85,7 @@ The usability test is the only check with real users. Before it, the following f
 
 | Known fact | Source | What to watch in the sessions |
 |---|---|---|
-| For 3 of the 30 seed scenarios the *Next scenario* button lies below the visible part of the feedback panel at 1366×768 (defect E2E-D01, severity Low, open). | E2E report, section 8 | Does a participant look for the button or lose time on SCR-05? |
+| For 3 of the 30 seed scenarios the *Next scenario* button lay below the visible part of the feedback panel at 1366×768 (defect E2E-D01, severity Low). It was fixed on 2026-11-17; the button is now visible without scrolling for all 30 seed scenarios. | E2E report, section 8 | Is the button found at once on SCR-05? A participant who has to look for it is a new observation, not E2E-D01. |
 | After a successful registration the user is sent to the login screen and must log in (design choice of FLOW-01). | User flows, FLOW-01 | Is the second step expected? It is inside the NFR-07 clock. |
 | The password must have 12 to 128 characters. | SRS FR-01, FLOW-01 step 3 | How many registration attempts are needed? |
 | Automated accessibility scan: 0 violations; keyboard-only journey passes. | E2E report | No action; reported under NFR-10 … NFR-14, not here. |

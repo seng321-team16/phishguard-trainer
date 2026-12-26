@@ -91,7 +91,7 @@ Write down what happens, in the participant's words where possible. Places where
 | After registration | The user is sent back to the login screen and must log in (FLOW-01, step 4). Is that expected, or does it confuse? |
 | Home (SCR-03) | Is starting a session obvious? |
 | Scenario (SCR-04) | Are the two verdicts and the optional indicator checklist understood? Does anybody try to click a link in the message? |
-| Feedback (SCR-05) | Is the feedback read? Is the button to the next scenario found without scrolling (known defect E2E-D01: for long feedback the button needs scrolling at 1366×768)? |
+| Feedback (SCR-05) | Is the feedback read? Is the button to the next scenario found at once (it is visible without scrolling at 1366×768 since defect E2E-D01 was fixed on 2026-11-17)? |
 | Summary (SCR-06) | Is the score understood? |
 | History (SCR-07) | Is the history found from the navigation or from the summary? Is the trend indicator understood? |
 
