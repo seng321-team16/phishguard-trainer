@@ -73,7 +73,7 @@ function useLeaveForMissingScenario(): () => void {
   return useCallback(() => {
     queryClient.removeQueries({ queryKey: SCENARIO_LIBRARY_KEY });
     const state: ScenarioListLocationState = { scenarioMissing: true };
-    navigate(ROUTES.adminScenarios, { replace: true, state });
+    void navigate(ROUTES.adminScenarios, { replace: true, state });
   }, [navigate, queryClient]);
 }
 
@@ -199,7 +199,7 @@ function ScenarioForm({ initial, scenarioId }: ScenarioFormProps) {
     // SCR-08 reads the library again, so the table shows the new state (AC-15.2).
     queryClient.removeQueries({ queryKey: SCENARIO_LIBRARY_KEY });
     showToast(SCENARIO_SAVED_MESSAGE);
-    navigate(ROUTES.adminScenarios);
+    void navigate(ROUTES.adminScenarios);
   }
 
   function handleFailure(error: unknown) {

@@ -91,7 +91,7 @@ export function TrainingPage() {
   }
 
   function leaveForResults() {
-    navigate(ROUTES.summary);
+    void navigate(ROUTES.summary);
   }
 
   async function submit(choice: VerdictChoice) {

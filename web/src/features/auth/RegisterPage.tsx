@@ -135,7 +135,7 @@ export function RegisterPage() {
     // The user is not logged in automatically: SCR-01 opens with the confirmation.
     showToast(ACCOUNT_CREATED_MESSAGE);
     const state: RegisteredLocationState = { registeredUsername: request.username };
-    navigate(ROUTES.login, { state });
+    void navigate(ROUTES.login, { state });
   }
 
   function handleFailure(error: unknown) {
