@@ -27,7 +27,7 @@ const USERNAME_MIN = 3;
 const USERNAME_MAX = 32;
 const USERNAME_PATTERN = /^[A-Za-z0-9_.-]+$/;
 const EMAIL_MAX = 254;
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@.]+(?:\.[^\s@.]+)+$/;
 const PASSWORD_MIN = 12;
 const PASSWORD_MAX = 128;
 

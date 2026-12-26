@@ -36,6 +36,7 @@ A web-based phishing-awareness **simulator**. Learners judge fictional emails, r
 | Architecture decisions | [ADR index](docs/adr/README.md) |
 | Quality | [Test plan](docs/qa/Test-Plan.md), [acceptance criteria review](docs/qa/Acceptance-Criteria-Review.md), [OpenAPI error review](docs/qa/OpenAPI-Error-Review.md) |
 | Process | [Decision log](docs/process/decision-log.md), [Sprint 2 retrospective](docs/process/sprint-2-retrospective.md), [Sprint 3 retrospective](docs/process/sprint-3-retrospective.md) |
+| Final | [Integration and E2E test report](docs/final/Integration-and-E2E-Test-Report.md), [static analysis](docs/final/Static-Analysis.md), [requirements traceability](docs/final/Requirements-Traceability.md) |
 | Contract | [OpenAPI](api/openapi.yaml) |
 
 ## Development
