@@ -22,17 +22,20 @@ A web-based phishing-awareness **simulator**. Learners judge fictional emails, r
 | `web/` | Web client |
 | `packages/contract/` | TypeScript types generated from the OpenAPI contract |
 | `deploy/` | Deployment configuration (nginx); the Compose file is `docker-compose.yml` in the repository root |
-| `docs/` | Project documentation (Sprint 1 deliverables in `docs/sprint-1/`) |
+| `docs/` | Project documentation, one folder per sprint plus `adr/`, `qa/`, `process/` and `product/` |
 | `.github/` | Issue and pull request templates, CODEOWNERS, automation |
 
 ## Documentation
 
-- [Project proposal](docs/sprint-1/01-Project-Proposal.md)
-- [System vision and boundary](docs/sprint-1/02-System-Vision-and-Boundary.md)
-- [OpenAPI contract](api/openapi.yaml)
-- [Team roles and RACI](docs/sprint-1/04-Team-Roles-and-RACI.md)
-- [Repository workflow and Git-Flow](docs/sprint-1/05-Repository-Workflow-and-Git-Flow.md)
-- [Initial product backlog](docs/sprint-1/06-Initial-Product-Backlog.md)
+| Area | Documents |
+|---|---|
+| Sprint 1 | [Proposal](docs/sprint-1/01-Project-Proposal.md), [vision and boundary](docs/sprint-1/02-System-Vision-and-Boundary.md), [roles and RACI](docs/sprint-1/04-Team-Roles-and-RACI.md), [workflow and Git-Flow](docs/sprint-1/05-Repository-Workflow-and-Git-Flow.md), [initial backlog](docs/sprint-1/06-Initial-Product-Backlog.md) |
+| Sprint 2 | [Submission](docs/sprint-2/00-Sprint-2-Submission.md), [SRS](docs/sprint-2/01-Software-Requirements-Specification.md), [NFR](docs/sprint-2/02-Non-Functional-Requirements-and-Quality-Measures.md), [refined backlog](docs/sprint-2/03-Refined-Product-Backlog.md), [UI/UX](docs/sprint-2/04-UI-UX-Prototypes.md), [user flows](docs/sprint-2/05-User-Flows.md), [C4](docs/sprint-2/06-Architecture-C4.md), [UML](docs/sprint-2/07-UML-Models.md) |
+| Sprint 3 | [Submission](docs/sprint-3/00-Sprint-3-Submission.md), [MVP acceptance walkthrough](docs/sprint-3/MVP-Acceptance-Walkthrough.md), [unit test and coverage report](docs/sprint-3/Unit-Test-and-Coverage-Report.md) |
+| Architecture decisions | [ADR index](docs/adr/README.md) |
+| Quality | [Test plan](docs/qa/Test-Plan.md), [acceptance criteria review](docs/qa/Acceptance-Criteria-Review.md), [OpenAPI error review](docs/qa/OpenAPI-Error-Review.md) |
+| Process | [Decision log](docs/process/decision-log.md), [Sprint 2 retrospective](docs/process/sprint-2-retrospective.md), [Sprint 3 retrospective](docs/process/sprint-3-retrospective.md) |
+| Contract | [OpenAPI](api/openapi.yaml) |
 
 ## Development
 
