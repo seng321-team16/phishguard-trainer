@@ -119,7 +119,7 @@ export function SummaryPage() {
     if (training.position !== firstUnanswered) {
       setTrainingState(queryClient, { ...training, position: firstUnanswered });
     }
-    navigate(ROUTES.training, { replace: true });
+    void navigate(ROUTES.training, { replace: true });
   }, [failure, training, firstUnanswered, queryClient, navigate]);
 
   if (!training) {

@@ -71,7 +71,7 @@ export function useStartSession(): UseStartSession {
       try {
         const session = await api.request('startSession', { body: { scenarioCount } });
         setTrainingState(queryClient, { session, position: 0 });
-        navigate(ROUTES.training);
+        void navigate(ROUTES.training);
       } catch (error) {
         const result = toFailure(error);
         setFailure(result);
