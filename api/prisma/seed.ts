@@ -68,7 +68,7 @@ export function slugOf(subject: string): string {
     .normalize('NFKD')
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '');
+    .replace(/^-|-$/g, ''); // runs are already one dash
 }
 
 /** The database id of the seed scenario with this slug. */
@@ -78,7 +78,7 @@ export function seedScenarioId(slug: string): string {
 
 /** A well-formed Argon2id hash string with a random salt and digest: no password matches it. */
 function unusablePasswordHash(): string {
-  const b64 = (size: number): string => randomBytes(size).toString('base64').replace(/=+$/, '');
+  const b64 = (size: number): string => randomBytes(size).toString('base64').replaceAll('=', '');
   return `$argon2id$v=19$m=65536,t=3,p=4$${b64(16)}$${b64(32)}`;
 }
 
