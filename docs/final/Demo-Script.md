@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Project | PhishGuard Trainer – a phishing-awareness simulator |
-| Version | 1.0 (timings are planned values; they are confirmed or changed in the rehearsal, section 9) |
+| Version | 1.1 (timings are planned values; they are confirmed or changed in the rehearsal, section 9) |
 | Date | 2026-11-16 |
 | Owner | Furkan Berkay Öztürk (`Areca0`) – Scrum Master |
 | Team | SENG 321 – Team 16 |
@@ -49,7 +49,7 @@ Rules for everybody:
 | Item | Value |
 |---|---|
 | Laptop | The demo laptop with Git, Docker Desktop and Node.js 20 or newer (Node.js is needed only for the data script and block 7) |
-| Display | 1920×1080 or larger, browser zoom 100 %. At 1366×768 the *Next scenario* button needs scrolling for 3 of the 30 seed scenarios (known defect E2E-D01, Low). |
+| Display | 1920×1080 or larger, browser zoom 100 %. 1366×768 also works since the fix of E2E-D01 (2026-11-17): the *Next scenario* button is visible without scrolling for all 30 seed scenarios. |
 | Browser | Google Chrome, two windows: **window A** (normal) for the learner, **window B** (incognito) for the admin. Open item E2E-O4 of the test report asks to show the journey in Chrome itself. |
 | Terminal | Git Bash in the repository root, font size 16 or larger, two tabs: **tab 1** stack, **tab 2** security commands |
 | Network | Not needed during the demo. The images are built before (section 4). |
@@ -248,7 +248,7 @@ Scenario to paste (invented brand, reserved domains):
 |---|---|---|
 | 8:30 | Terminal tab 1: paste command **T1** (section 6). A Chromium window opens and plays the journey. | "What you saw by hand is also an automated test. This is E2E-01: register, log in, ten scenarios, summary, history, in a real browser against the same stack." |
 | 8:50 | While it runs. | "The test does not know the answers. It gives alternating verdicts and then compares three places: the ten feedback panels, the summary and the history. They only agree if the API judges, counts and stores correctly." |
-| 9:10 | The terminal shows `1 passed`. | "The whole suite has 29 end-to-end tests in Chromium, Firefox and Edge and at phone size: 28 pass, and one is a marked expected failure for a known low-severity layout defect." |
+| 9:10 | The terminal shows `1 passed`. | "The whole suite has 29 end-to-end tests in Chromium, Firefox and Edge and at phone size: all 29 pass." |
 | 9:25 | – | "Below that are 1 645 unit, component and integration tests. Every one of the 14 API operations has a success and an error test, and an accessibility scan of every screen reports no violation." *Skip if late.* |
 
 ### Block 8 – Closing (9:40 – 10:00) – Furkan Berkay Öztürk
@@ -317,7 +317,7 @@ Decide fast: **if a problem is not solved within 30 seconds, go one level down.*
 | Login answers 429 for an account that is needed | The rate-limit window of that username is still open | Wait for the countdown, or use another account. The counters are also empty after `docker compose restart api`. |
 | Port 8080 is busy, or Docker is not running | Laptop state | Start Docker Desktop; if it takes longer than 30 seconds: level 2. |
 | Block 7: the browser does not open or the test fails | Playwright browser missing, or `npm ci` not run | Skip the run and show the HTML report of the rehearsal: `npm run report -w @phishguard/e2e`, or figure 1 of the [E2E Test Report](E2E-Test-Report.md). |
-| The *Next scenario* button is not visible | Known defect E2E-D01 on a small display | Scroll inside the feedback panel or press Tab. Say that it is a known Low defect with a test that documents it. |
+| The *Next scenario* button is not visible | Browser zoom above 100 %, or a display smaller than 1366×768 | Set the zoom to 100 % (Ctrl+0); if that is not enough, scroll inside the feedback panel or press Tab. |
 
 ### 7.2 Level 2 – recorded video
 
@@ -411,3 +411,4 @@ To be done by the whole team on the demo laptop, at least once, after the releas
 | Version | Date | Author | Change |
 |---|---|---|---|
 | 1.0 | 2026-11-16 | Furkan Berkay Öztürk | First version for the Final sprint (task T-83). |
+| 1.1 | 2026-11-18 | Furkan Berkay Öztürk | Defect E2E-D01 is fixed (2026-11-17): display advice in section 3, the spoken line at 9:10 (all 29 end-to-end tests pass) and the fallback row of section 7 updated. |
