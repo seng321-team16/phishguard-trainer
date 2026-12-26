@@ -228,7 +228,8 @@ describe.skipIf(!TEST_DATABASE_URL)('Login rate limit on the test database (US-0
 
     it('does not reset the counter with a successful login', async () => {
       await failLogins(3, ADA.username);
-      await login(ADA.username, ADA.password).expect(200);
+      const success = await login(ADA.username, ADA.password);
+      expect(success.status).toBe(200);
       await failLogins(2, ADA.username);
 
       // 3 + 2 failures: a reset by the successful login would give 401 here.
@@ -237,7 +238,13 @@ describe.skipIf(!TEST_DATABASE_URL)('Login rate limit on the test database (US-0
 
     it('never limits a user who only logs in successfully', async () => {
       for (let attempt = 1; attempt <= DEFAULT_LIMIT * 2; attempt += 1) {
-        await login(ADA.username, ADA.password).expect(200);
+        const response = await login(ADA.username, ADA.password);
+
+        // Vitest assertions (not Supertest's `.expect(200)`), so that the check is in the
+        // test body where a reader and the static analysis see it (Sonar rule S2699).
+        expect(response.status, `successful login ${attempt}`).toBe(200);
+        expect(response.body).toHaveProperty('accessToken');
+        expect(response.headers).not.toHaveProperty('retry-after');
       }
     });
 

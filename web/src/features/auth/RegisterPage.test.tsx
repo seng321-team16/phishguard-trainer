@@ -128,6 +128,40 @@ describe('RegisterPage (SCR-02)', () => {
       expect(validateRegistration({ ...VALID, ...change })).toEqual({ [name]: message });
     });
 
+    it.each([
+      'selin@example.com',
+      'selin.kaya+training@mail.example.org',
+      's@e.test',
+      'selin@intranet.example.co.test',
+    ])('accepts the address %s', (email) => {
+      expect(validateRegistration({ ...VALID, email })).toEqual({});
+    });
+
+    it.each([
+      'selin',
+      'selin@example',
+      'selin@.com',
+      'selin@example.',
+      'selin@example.com.',
+      '@example.com',
+      'selin@@example.com',
+      'selin kaya@example.com',
+      'selin@exa mple.com',
+    ])('rejects the address %s', (email) => {
+      expect(validateRegistration({ ...VALID, email })).toEqual({
+        email: 'Enter an email address like name@example.com.',
+      });
+    });
+
+    it('checks a long address with many dots and no valid end quickly (linear pattern)', () => {
+      // 250 characters, inside the length limit, and built to make a backtracking pattern slow.
+      const email = `a@${'.'.repeat(247)}@`;
+      const started = performance.now();
+
+      expect(validateRegistration({ ...VALID, email })).toHaveProperty('email');
+      expect(performance.now() - started).toBeLessThan(50);
+    });
+
     it('accepts the limits themselves', () => {
       expect(validateRegistration({ ...VALID, username: 'a_b' })).toEqual({});
       expect(validateRegistration({ ...VALID, username: 'a'.repeat(32) })).toEqual({});

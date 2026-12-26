@@ -58,9 +58,11 @@
   font-weight: var(--font-weight-bold);
 }
 
+/* Inside the title element: its own line, and not bold. */
 .choiceHint {
   display: block;
   font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-regular);
   color: var(--color-text-muted);
 }
 
