@@ -3,8 +3,8 @@
 | Field | Value |
 |---|---|
 | Project | PhishGuard Trainer – a phishing-awareness simulator |
-| Version | 1.2 |
-| Date | 2026-12-26 |
+| Version | 1.3 |
+| Date | 2026-12-27 |
 | Owner | Duhan Kaan Şenol (`ThatsKafiBRO`) – Requirements & UX Engineer |
 | Team | SENG 321 – Team 16 |
 | Related tasks | T-79 (this document and `scripts/trace-check.mjs`), T-53 (SRS), T-56 (non-functional requirements), T-58 (refined backlog), T-64 (test plan), T-71 (MVP acceptance walkthrough), T-74 and T-47 (integration and end-to-end test report), T-50 and T-75 (static analysis), T-76 (security review), T-78 (as-built architecture), T-80 (usability evaluation) |
@@ -23,7 +23,7 @@ This document follows every requirement from the specification to the code and t
 | How many Must FRs are met? | **68 of 68.** 63 have at least one automated test that passes. 5 are met by inspection or demonstration, as the SRS itself asks. |
 | Which Must FRs are not fully met? | **None.** |
 | Should and Could FRs? | Should: 11 of 12 met; FR-16 (registration rate limit) is not built – an accepted decision. Could: 1 of 5 met and 1 partly met – the difficulty filter works and is tested in the API (FR-84, FR-85), but the web application has no control for it (FR-84). 3 are not built (history chart, password reset). |
-| Non-functional requirements? | **34 of 37 met.** Open: NFR-07, NFR-08, NFR-17. Section 4. |
+| Non-functional requirements? | **35 of 37 met.** Open: NFR-07, NFR-08. Section 4. |
 | Is the trace checked by a tool? | **Yes.** `node scripts/trace-check.mjs` reads the SRS, this matrix and all 89 test files. It fails when a Must FR has no test and is not recorded here as verified without a test or as not met. Result on this version: **passed**, 0 problems (section 6). |
 | Do the tests pass? | **Yes.** All suites were run for this version on 26 December 2026: 1 679 unit, component and integration tests and 36 end-to-end tests passed, 0 failed (section 2.4). |
 
@@ -396,7 +396,7 @@ Every story has at least one requirement and every requirement has a story, as i
 |---|---|---|---|---|
 | NFR-15 | Clean start healthy within 180 s | 20.4 s with built images; 56 s on a fresh CI machine, image build included | [MVP Acceptance Walkthrough](../sprint-3/MVP-Acceptance-Walkthrough.md), AC-18.1; [CI run](https://github.com/seng321-team16/phishguard-trainer/actions/runs/51986798427), job `e2e` | Met |
 | NFR-16 | No record lost after a restart of the API and a stop and start of the stack | 0 records missing after the restart of the API and after stop and start of the stack | `e2e/perf/restart-check.mjs` on the Docker Compose stack, Windows 11, 26 December 2026; [Test report](Integration-and-E2E-Test-Report.md), section 5 | Met |
-| NFR-17 | Open defects of severity Critical or High: 0 | Four open bug issues (#179 to #182), none of them Critical or High; the one High defect, DEV-01 (#178), is fixed and closed. The query is repeated on the release day. | GitHub issues; [Security Review](Security-Review.md), section 3 | Open |
+| NFR-17 | Open defects of severity Critical or High: 0 | Release day, 27 December 2026: 0. Three bug issues are open: #179 (wording of a document), #181 (Should part not built) and #182 (Could part not built). They have no severity label, so each one was read; none is Critical or High. The one High defect, DEV-01 (#178), is fixed and closed. | GitHub issues; [Security Review](Security-Review.md), section 3 | Met |
 
 ### 4.4 Security
 
@@ -420,7 +420,7 @@ Every story has at least one requirement and every requirement has a story, as i
 |---|---|---|---|---|
 | NFR-29 | Unit-test line coverage of API and web ≥ 50 %; CI fails below | API 98.82 %, web 98.31 % (with integration tests, as in CI); the gate is 80 % | Section 2.4; [Unit-Test and Coverage Report](../sprint-3/Unit-Test-and-Coverage-Report.md) | Met |
 | NFR-30 | Open blocker and critical issues: 0 | 0 after the fixes | [Static analysis](Static-Analysis.md) | Met |
-| NFR-31 | Duplicated lines ≤ 3 % | 1.4 % | [Static analysis](Static-Analysis.md) | Met |
+| NFR-31 | Duplicated lines ≤ 3 % | 1.3 % | [Static analysis](Static-Analysis.md) | Met |
 | NFR-32 | Maintainability rating A | A | [Static analysis](Static-Analysis.md) | Met |
 | NFR-33 | Technical-debt ratio ≤ 5 % | 0.0 % | [Static analysis](Static-Analysis.md) | Met |
 | NFR-34 | Lint errors, format differences, type errors: 0 | 0 on the tracked files | This run (section 2.4); CI jobs `lint` and `build` | Met |
@@ -436,11 +436,11 @@ Every story has at least one requirement and every requirement has a story, as i
 | Performance efficiency | NFR-03, NFR-04 | 2 | – |
 | Compatibility | NFR-05, NFR-06 | 2 | – |
 | Usability and accessibility | NFR-07 … NFR-14 | 6 | NFR-07 open, NFR-08 open |
-| Reliability | NFR-15 … NFR-17 | 2 | NFR-17 open |
+| Reliability | NFR-15 … NFR-17 | 3 | – |
 | Security | NFR-18 … NFR-28 | 11 | – |
 | Maintainability | NFR-29 … NFR-34 | 6 | – |
 | Portability | NFR-35 … NFR-37 | 3 | – |
-| **Total** | **37** | **34** | **3** |
+| **Total** | **37** | **35** | **2** |
 
 All eleven security requirements are met. No security requirement is accepted as a limitation, as the NFR document demands (section 3).
 
@@ -466,7 +466,6 @@ This section is the complete list. A requirement that is not here is met.
 |---|---|---|---|---|
 | NFR-07 | Open | Timed first session with at least 5 first-time users | The usability evaluation is task T-80, which needs real participants and has not been held yet. | Duhan Kaan Şenol, T-80. |
 | NFR-08 | Open | SUS score | Same as NFR-07. | Duhan Kaan Şenol, T-80. |
-| NFR-17 | Open | The defect query on the release day | The query runs on the issues of the repository on GitHub on the day of the tag. | Furkan Berkay Öztürk, final submission document (T-89). |
 
 ### 5.3 Differences between the requirement text and what was built
 
@@ -577,8 +576,7 @@ Nothing in this list can be done in the code alone.
 | # | What | Who | When |
 |---|---|---|---|
 | 1 | Hold the usability evaluation and enter NFR-07 and NFR-08 here | Duhan Kaan Şenol | T-80 |
-| 2 | Run the defect query of the test plan, section 13.4 (NFR-17) | Furkan Berkay Öztürk | Release day |
-| 3 | After each of these points: change the status in sections 3 to 5 and run `node scripts/trace-check.mjs` | Duhan Kaan Şenol | As the points are closed |
+| 2 | After this point: change the status in sections 3 to 5 and run `node scripts/trace-check.mjs` | Duhan Kaan Şenol | As the point is closed |
 
 ---
 
@@ -589,3 +587,4 @@ Nothing in this list can be done in the code alone.
 | 1.0 | 2026-11-16 | Duhan Kaan Şenol | First version (task T-79): as-built trace of FR-01 … FR-85 and NFR-01 … NFR-37 on the code of 16 November 2026, list of the requirements that are not met, trace check script. |
 | 1.1 | 2026-12-26 | Duhan Kaan Şenol | Wording of the code state and of the open points FR-72 and NFR-37 brought up to date; no status changed. |
 | 1.2 | 2026-12-26 | Ali Kaan Demiralp | Evidence brought to the state of the release candidate: all runs repeated, links to the reports of this repository. FR-72, FR-76, NFR-01 and NFR-37 are met now. |
+| 1.3 | 2026-12-27 | Ali Kaan Demiralp | Defect query of the release day: NFR-17 is met. Duplication value of the last SonarQube analysis. |
