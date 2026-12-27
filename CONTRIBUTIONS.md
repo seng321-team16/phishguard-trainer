@@ -157,6 +157,24 @@ Evaluated the responsibilities and RACI assignments of all team members (`docs/s
 | Pull requests (authored / reviewed) | Authored: [PR](https://github.com/seng321-team16/phishguard-trainer/pull/29); reviewed: [#1](https://github.com/seng321-team16/phishguard-trainer/pull/1) |
 | Commits | [My commits](https://github.com/seng321-team16/phishguard-trainer/commits?author=ThatsKafiBRO) |
 
+
+**Work completed (Sprint 2)**
+- Pull requests authored:
+  - [#70](https://github.com/seng321-team16/phishguard-trainer/pull/70) docs(backlog): add refined product backlog with Given/When/Then criteria [T-58]
+  - [#57](https://github.com/seng321-team16/phishguard-trainer/pull/57) Revert "build(deps): bump react-router and react-router-dom"
+  - [#56](https://github.com/seng321-team16/phishguard-trainer/pull/56) docs(ux): add UI prototypes, design tokens and UI specification [T-54]
+  - [#54](https://github.com/seng321-team16/phishguard-trainer/pull/54) docs(ux): add user-flow diagrams and site map [T-59]
+  - [#52](https://github.com/seng321-team16/phishguard-trainer/pull/52) docs(nfr): add non-functional requirements and quality measures [T-56]
+  - [#48](https://github.com/seng321-team16/phishguard-trainer/pull/48) docs(srs): add software requirements specification [T-53]
+- Pull requests reviewed: none
+- Issues:
+  - [#69](https://github.com/seng321-team16/phishguard-trainer/issues/69) [T-58] Produce the refined product backlog with testable acceptance criteria
+  - [#55](https://github.com/seng321-team16/phishguard-trainer/issues/55) [T-54] Design the UI/UX prototypes (HTML screens for Figma) and write the UI specification
+  - [#53](https://github.com/seng321-team16/phishguard-trainer/issues/53) [T-59] Draw the user-flow diagrams
+  - [#51](https://github.com/seng321-team16/phishguard-trainer/issues/51) [T-56] Write the non-functional requirements and quality-measure specification
+  - [#47](https://github.com/seng321-team16/phishguard-trainer/issues/47) [T-53] Write the Software Requirements Specification (SRS)
+- Commits: [all my commits](https://github.com/seng321-team16/phishguard-trainer/commits?author=ThatsKafiBRO)
+
 ## Erol Yağız Gemalmaz
 
 | Field | Content |
