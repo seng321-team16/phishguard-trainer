@@ -19,3 +19,7 @@ Two fresh local scans passed the quality gate on the commit above. SonarQube Com
 The one reported vulnerability (S4790, SHA-1 in `api/prisma/seed.ts`) is a false positive. See [Static-Analysis.md](Static-Analysis.md).
 
 The verification scan flagged line 52 of [seed.ts](../../api/prisma/seed.ts#L52). The seed script derives a repeatable UUID v5 from a namespace and a name. The hash protects no secret. The scanner counted one finding before manual classification.
+
+The team's Overall Code dashboard shows zero open security issues, 96.4% coverage and 1.3% duplication. The rule and file above come from the local SonarQube issue record.
+
+![SonarQube Overall Code dashboard with a passing quality gate](evidence/sonar-final-overview.jpeg)
