@@ -144,6 +144,76 @@ Evaluated the responsibilities and RACI assignments of all team members (`docs/s
 - T-66 Submission Issue: https://github.com/seng321-team16/phishguard-trainer/issues/68
 - T-66 Submission PR: https://github.com/seng321-team16/phishguard-trainer/pull/75
 
+**Additional contribution evidence (Sprint 2)**
+
+- T-52-S2 Stand-up Log and Retrospective: [Issue #80](https://github.com/seng321-team16/phishguard-trainer/issues/80), [PR #81](https://github.com/seng321-team16/phishguard-trainer/pull/81).
+- T-68-S2 Contributions update: [PR #78](https://github.com/seng321-team16/phishguard-trainer/pull/78).
+- Pull requests reviewed: [#63](https://github.com/seng321-team16/phishguard-trainer/pull/63), [#79](https://github.com/seng321-team16/phishguard-trainer/pull/79).
+
+**Work completed (Sprint 3)**
+
+- Coordinated Scrum ceremonies, sprint progress, pull request reviews and team communication.
+- Prepared the Sprint 3 stand-up log and retrospective.
+- Reviewed seed scenarios for fictional domains and realism.
+- Implemented the administrator scenario table view, create/edit scenario form and delete confirmation.
+- Prepared the Sprint 3 submission document.
+- Monitored task progress through the GitHub Projects Sprint Board.
+
+**Pull requests authored:**
+
+- [#149](https://github.com/seng321-team16/phishguard-trainer/pull/149) T-52-S3 – Sprint 3 stand-up log and retrospective.
+- [#160](https://github.com/seng321-team16/phishguard-trainer/pull/160) T-17 – Seed scenario review.
+- [#162](https://github.com/seng321-team16/phishguard-trainer/pull/162) T-35 – Administrator scenario table.
+- [#164](https://github.com/seng321-team16/phishguard-trainer/pull/164) T-36 – Administrator create/edit scenario form.
+- [#166](https://github.com/seng321-team16/phishguard-trainer/pull/166) T-37 – Delete confirmation.
+- [#168](https://github.com/seng321-team16/phishguard-trainer/pull/168) T-72 – Sprint 3 submission document.
+
+**Pull requests reviewed:**
+
+- [#151](https://github.com/seng321-team16/phishguard-trainer/pull/151)
+- [#153](https://github.com/seng321-team16/phishguard-trainer/pull/153)
+- [#155](https://github.com/seng321-team16/phishguard-trainer/pull/155)
+- [#170](https://github.com/seng321-team16/phishguard-trainer/pull/170)
+
+**Issues:**
+
+- [#148](https://github.com/seng321-team16/phishguard-trainer/issues/148) T-52-S3
+- [#159](https://github.com/seng321-team16/phishguard-trainer/issues/159) T-17
+- [#161](https://github.com/seng321-team16/phishguard-trainer/issues/161) T-35
+- [#163](https://github.com/seng321-team16/phishguard-trainer/issues/163) T-36
+- [#165](https://github.com/seng321-team16/phishguard-trainer/issues/165) T-37
+- [#167](https://github.com/seng321-team16/phishguard-trainer/issues/167) T-72
+
+**Work completed (Final)**
+
+- Prepared the Final stand-up log and project retrospective (T-52-F).
+- Coordinated final task dependencies, review activities and submission preparation.
+- Participated in reviews of administrator statistics, security hardening, end-to-end tests, final reports and process-document corrections.
+
+**Pull requests authored:**
+
+- [#196](https://github.com/seng321-team16/phishguard-trainer/pull/196) T-52-F – Final stand-up log and project retrospective.
+
+**Pull requests reviewed:**
+
+- [#191](https://github.com/seng321-team16/phishguard-trainer/pull/191) Administrator statistics API and screen.
+- [#193](https://github.com/seng321-team16/phishguard-trainer/pull/193) Security hardening.
+- [#194](https://github.com/seng321-team16/phishguard-trainer/pull/194) E2E test suite and dependency advisories.
+- [#197](https://github.com/seng321-team16/phishguard-trainer/pull/197) Final reports and v1.0.0 preparation.
+- [#198](https://github.com/seng321-team16/phishguard-trainer/pull/198) Final process-document corrections.
+
+**Issues:**
+
+- [#195](https://github.com/seng321-team16/phishguard-trainer/issues/195) T-52-F – Final stand-up log and project retrospective.
+
+**Additional evidence:**
+
+- [GitHub Projects Sprint Board](https://github.com/orgs/seng321-team16/projects/1)
+- [All my commits](https://github.com/seng321-team16/phishguard-trainer/commits?author=Areca0)
+- [All my assigned issues](https://github.com/seng321-team16/phishguard-trainer/issues?q=is%3Aissue+assignee%3AAreca0)
+
+
+
 ## Duhan Kaan Şenol
 
 | Field | Content |
