@@ -103,7 +103,24 @@ Evaluated the responsibilities and RACI assignments of all team members (`docs/s
 - Resolved open Product Owner specification decisions (`OI-01`, `OI-02`, `OI-04`, `OI-05`, `OI-07`, `OI-08`, `OI-10`, `OI-12`, `OI-18`, `OI-19`) in the Decision Log (`docs/process/decision-log.md`, task `T-57`) covering seed scenario ratios, indicator vocabulary, scoring/trend rules, and admin statistics.
 - Prepared and validated the seed scenario library content (30+ phishing and legitimate scenarios with indicators and explanations).
 - Pull requests: authored [#32](https://github.com/seng321-team16/phishguard-trainer/pull/32), [#35](https://github.com/seng321-team16/phishguard-trainer/pull/35), [#71](https://github.com/seng321-team16/phishguard-trainer/pull/71)
-- Issues & Commits: [Assigned issues](https://github.com/seng321-team16/phishguard-trainer/issues?q=is%3Aissue+assignee%3Amyatagan) · [My commits](https://github.com/seng321-team16/phishguard-trainer/commits?author=myatagan)
+- Pull requests reviewed and approved: [#67](https://github.com/seng321-team16/phishguard-trainer/pull/67), [#74](https://github.com/seng321-team16/phishguard-trainer/pull/74), [#78](https://github.com/seng321-team16/phishguard-trainer/pull/78)
+
+**Work completed (Sprint 3)**
+- Continued Product Owner ownership of the seed scenario library user story [US-06 #8](https://github.com/seng321-team16/phishguard-trainer/issues/8), including the product requirements for a 30-scenario library, the phishing/legitimate mix, difficulty coverage, scenario fields and safe fictional domains.
+- Owned the Product Owner decisions recorded in the Decision Log ([docs/process/decision-log.md](https://github.com/seng321-team16/phishguard-trainer/blob/develop/docs/process/decision-log.md)): decisions D-01 to D-19 resolved all 19 open SRS questions (OI-01 to OI-19), including scoring, session completion, trends, audit events, seed distribution, indicator vocabulary and administrator statistics.
+- Reviewed and approved [#157](https://github.com/seng321-team16/phishguard-trainer/pull/157), which added the decision log, confirming the documented Product Owner decisions.
+- Reviewed [#158](https://github.com/seng321-team16/phishguard-trainer/pull/158), left feedback ("good job") and approved the implementation of the 30 seed scenarios and idempotent seed process (18 phishing, 12 legitimate, with at least 8 per difficulty). The implementation PR was authored by Ali Kaan Demiralp.
+- Pull requests authored: none identified for this sprint.
+- Pull requests reviewed and approved: [#157](https://github.com/seng321-team16/phishguard-trainer/pull/157), [#158](https://github.com/seng321-team16/phishguard-trainer/pull/158)
+- Issues and product scope: [US-06 Seed scenario library](https://github.com/seng321-team16/phishguard-trainer/issues/8); [T-16 seed-script task](https://github.com/seng321-team16/phishguard-trainer/issues/112)
+
+**Work completed (Final)**
+- Continued Product Owner ownership of [US-16 Admin statistics #18](https://github.com/seng321-team16/phishguard-trainer/issues/18), a Should-priority story covering aggregate learner performance and the hardest scenarios while excluding personal per-user answer data.
+- Defined the detailed statistics rules in Decision D-11 of the [Decision Log](https://github.com/seng321-team16/phishguard-trainer/blob/develop/docs/process/decision-log.md): average score rounded half up to one decimal; up to five hardest scenarios ranked by lowest correct-verdict rate; ties ordered by scenario title; and defined behaviour when fewer than five scenarios have answers.
+- Tracked the delivery of the PO-owned statistics story through [#191](https://github.com/seng321-team16/phishguard-trainer/pull/191), which implemented the administrator statistics API and screen (authored by Ali Kaan Demiralp). The related user story [#18](https://github.com/seng321-team16/phishguard-trainer/issues/18) was subsequently closed.
+- Final acceptance evidence is recorded in the [as-built Requirements Traceability Matrix](https://github.com/seng321-team16/phishguard-trainer/blob/develop/docs/final/Requirements-Traceability.md), which maps the delivered requirements to implementation and test evidence.
+- Pull requests authored or reviewed in the Final phase: none identified under `myatagan`; the contribution in this phase was Product Owner requirements ownership and acceptance-rule definition, not implementation of the statistics feature.
+
 ## Furkan Berkay Öztürk
 
 | Field | Content |
