@@ -157,7 +157,6 @@ Evaluated the responsibilities and RACI assignments of all team members (`docs/s
 | Pull requests (authored / reviewed) | Authored: [PR](https://github.com/seng321-team16/phishguard-trainer/pull/29); reviewed: [#1](https://github.com/seng321-team16/phishguard-trainer/pull/1) |
 | Commits | [My commits](https://github.com/seng321-team16/phishguard-trainer/commits?author=ThatsKafiBRO) |
 
-
 **Work completed (Sprint 2)**
 - Pull requests authored:
   - [#70](https://github.com/seng321-team16/phishguard-trainer/pull/70) docs(backlog): add refined product backlog with Given/When/Then criteria [T-58]
@@ -166,13 +165,41 @@ Evaluated the responsibilities and RACI assignments of all team members (`docs/s
   - [#54](https://github.com/seng321-team16/phishguard-trainer/pull/54) docs(ux): add user-flow diagrams and site map [T-59]
   - [#52](https://github.com/seng321-team16/phishguard-trainer/pull/52) docs(nfr): add non-functional requirements and quality measures [T-56]
   - [#48](https://github.com/seng321-team16/phishguard-trainer/pull/48) docs(srs): add software requirements specification [T-53]
-- Pull requests reviewed: none
+- Pull requests reviewed: [#40](https://github.com/seng321-team16/phishguard-trainer/pull/40), [#42](https://github.com/seng321-team16/phishguard-trainer/pull/42), [#44](https://github.com/seng321-team16/phishguard-trainer/pull/44), [#46](https://github.com/seng321-team16/phishguard-trainer/pull/46), [#65](https://github.com/seng321-team16/phishguard-trainer/pull/65)
 - Issues:
-  - [#69](https://github.com/seng321-team16/phishguard-trainer/issues/69) [T-58] Produce the refined product backlog with testable acceptance criteria
-  - [#55](https://github.com/seng321-team16/phishguard-trainer/issues/55) [T-54] Design the UI/UX prototypes (HTML screens for Figma) and write the UI specification
-  - [#53](https://github.com/seng321-team16/phishguard-trainer/issues/53) [T-59] Draw the user-flow diagrams
-  - [#51](https://github.com/seng321-team16/phishguard-trainer/issues/51) [T-56] Write the non-functional requirements and quality-measure specification
   - [#47](https://github.com/seng321-team16/phishguard-trainer/issues/47) [T-53] Write the Software Requirements Specification (SRS)
+  - [#51](https://github.com/seng321-team16/phishguard-trainer/issues/51) [T-56] Write the non-functional requirements and quality-measure specification
+  - [#53](https://github.com/seng321-team16/phishguard-trainer/issues/53) [T-59] Draw the user-flow diagrams
+  - [#55](https://github.com/seng321-team16/phishguard-trainer/issues/55) [T-54] Design the UI/UX prototypes (HTML screens for Figma) and write the UI specification
+  - [#69](https://github.com/seng321-team16/phishguard-trainer/issues/69) [T-58] Produce the refined product backlog with testable acceptance criteria
+- Commits: [all my commits](https://github.com/seng321-team16/phishguard-trainer/commits?author=ThatsKafiBRO)
+
+**Work completed (Sprint 3)**
+- Pull requests authored:
+  - [#94](https://github.com/seng321-team16/phishguard-trainer/pull/94) feat: Sprint 3 tasks T-69,T-03,T-06,T-22,T-23,T-25,T-29,T-31,T-71
+- Pull requests reviewed: [#84](https://github.com/seng321-team16/phishguard-trainer/pull/84), [#119](https://github.com/seng321-team16/phishguard-trainer/pull/119)
+- Issues:
+  - [#85](https://github.com/seng321-team16/phishguard-trainer/issues/85) [T-69] Build the web app shell (layout, routing, API client, auth context)
+  - [#86](https://github.com/seng321-team16/phishguard-trainer/issues/86) [T-03] Build the registration form
+  - [#87](https://github.com/seng321-team16/phishguard-trainer/issues/87) [T-06] Build the login form and token handling
+  - [#88](https://github.com/seng321-team16/phishguard-trainer/issues/88) [T-22] Build the inbox scenario view
+  - [#89](https://github.com/seng321-team16/phishguard-trainer/issues/89) [T-23] Make the training layout responsive
+  - [#90](https://github.com/seng321-team16/phishguard-trainer/issues/90) [T-25] Build verdict controls and the feedback panel
+  - [#91](https://github.com/seng321-team16/phishguard-trainer/issues/91) [T-29] Build the session summary screen
+  - [#92](https://github.com/seng321-team16/phishguard-trainer/issues/92) [T-31] Build the score history view
+  - [#93](https://github.com/seng321-team16/phishguard-trainer/issues/93) [T-71] MVP acceptance walkthrough against the refined backlog
+- Commits: [all my commits](https://github.com/seng321-team16/phishguard-trainer/commits?author=ThatsKafiBRO)
+
+**Work completed (Final)**
+- Pull requests authored:
+  - [#185](https://github.com/seng321-team16/phishguard-trainer/pull/185) docs(requirements): add as-built requirements traceability matrix [T-79]
+  - [#188](https://github.com/seng321-team16/phishguard-trainer/pull/188) docs(ux): add usability evaluation plan and test kit [T-80]
+  - [#192](https://github.com/seng321-team16/phishguard-trainer/pull/192) fix(web): wait for the title and focus effects in the screen tests [T-22]
+  - [#203](https://github.com/seng321-team16/phishguard-trainer/pull/203) docs(contributions): add Sprint 2, Sprint 3 and Final work for Duhan Kaan Şenol
+- Pull requests reviewed: [#186](https://github.com/seng321-team16/phishguard-trainer/pull/186), [#190](https://github.com/seng321-team16/phishguard-trainer/pull/190)
+- Issues:
+  - [#184](https://github.com/seng321-team16/phishguard-trainer/issues/184) [T-79] Write the as-built requirements traceability matrix
+  - [#187](https://github.com/seng321-team16/phishguard-trainer/issues/187) [T-80] Run a small usability evaluation (plan and test kit delivered; sessions not held yet)
 - Commits: [all my commits](https://github.com/seng321-team16/phishguard-trainer/commits?author=ThatsKafiBRO)
 
 ## Erol Yağız Gemalmaz
