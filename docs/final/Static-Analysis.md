@@ -20,22 +20,22 @@ The token is a secret: pass it on the command line or as `SONAR_TOKEN`, never co
 
 ## Results
 
-SonarQube Community Build 26.12, default quality gate "Sonar way", analysis of 26 December 2026 (version 0.3.0, about 7,800 lines of code). Quality gate: **Passed**.
+SonarQube Community Build 26.12, default quality gate "Sonar way", last analysis on 26 December 2026 on the release candidate of `v1.0.0` (`develop`, commit `88cd3c1`). Quality gate: **Passed**.
 
-![SonarQube overall code after the fixes](evidence/sonar-overview.png)
+![SonarQube overall code of the release candidate](evidence/sonar-overview.png)
 
-| Measure (overall code) | First analysis | After the fixes and triage |
-|---|---|---|
-| Security issues (rating) | 1 (D) | 0 (A) |
-| Reliability issues (rating) | 5 (D) | 0 (A) |
-| Maintainability issues (rating) | 0 (A) | 0 (A) |
-| Security hotspots | 0 | 0 |
-| Coverage | 95.0 % | 95.0 % |
-| Duplicated lines | 1.4 % | 1.4 % |
+| Measure (overall code) | First analysis (`v0.3.0`) | After the first fixes | Release candidate, before the fix | Release candidate |
+|---|---|---|---|---|
+| Security issues (rating) | 1 (D) | 0 (A) | 0 (A) | 0 (A) |
+| Reliability issues (rating) | 5 (D) | 0 (A) | 6 (C) | 0 (A) |
+| Maintainability issues (rating) | 0 (A) | 0 (A) | 0 (A) | 0 (A) |
+| Security hotspots | 0 | 0 | 0 | 0 |
+| Coverage | 95.0 % | 95.0 % | 96.4 % | 96.4 % |
+| Duplicated lines | 1.4 % | 1.4 % | 1.3 % | 1.3 % |
 
-The figures belong to the code before the admin statistics (US-16), the security hardening (T-76) and the complete end-to-end suite were merged.
+The release candidate contains the admin statistics (US-16), the security hardening (T-76) and the update to React Router 7. This update caused the six new reliability findings: in version 7, `navigate()` can return a promise.
 
-The quality gate passed in both analyses, because "Sonar way" judges new code only. The ratings of the overall code were therefore reviewed separately.
+The quality gate passed in every analysis, because "Sonar way" judges new code only. The ratings of the overall code were therefore reviewed separately.
 
 ## Findings and their treatment
 
@@ -47,6 +47,7 @@ The quality gate passed in both analyses, because "Sonar way" judges new code on
 | Regular expression with backtracking (S8786) | `web/src/features/auth/RegisterPage.tsx` | Fixed: unambiguous e-mail pattern |
 | Weak hash algorithm (S4790) | `api/prisma/seed.ts` | False positive: SHA-1 only derives name-based UUIDs (version 5, RFC 9562) and protects no secret |
 | Label without accessible text (S6853) | `web/src/features/training/VerdictControls.tsx` | False positive: the text is in nested elements; the end-to-end test finds the radio button by its accessible name |
+| Promise that is not awaited (S9383), 6 findings | `ScenarioFormPage.tsx` (2), `RegisterPage.tsx`, `SummaryPage.tsx`, `TrainingPage.tsx`, `useStartSession.ts` in `web/src/features/` | Fixed: the navigation calls are marked with `void`, because nothing has to wait for them ([#198](https://github.com/seng321-team16/phishguard-trainer/pull/198)) |
 
 ## Technical-debt assessment
 
