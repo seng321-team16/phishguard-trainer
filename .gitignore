@@ -23,3 +23,13 @@ desktop.ini
 
 # Logs
 *.log
+
+# Playwright output
+playwright-report/
+test-results/
+
+# SonarQube scanner working folder
+.scannerwork/
+
+# Files the end-to-end tests write (screenshots, axe results)
+e2e/reports/

@@ -16,7 +16,11 @@ import { createSessionsRouter } from '../../src/routes/sessions.js';
 import { createAuthService } from '../../src/services/authService.js';
 import { createScenarioSelector } from '../../src/services/scenarioSelector.js';
 import { createTokenService } from '../../src/services/tokenService.js';
-import { createTrainingService } from '../../src/services/trainingService.js';
+import {
+  ALREADY_ANSWERED_DETAIL,
+  SESSION_COMPLETED_DETAIL,
+  createTrainingService,
+} from '../../src/services/trainingService.js';
 
 /**
  * Submitting a verdict (US-10) through the real pipeline: contract validator → route →
@@ -57,10 +61,6 @@ const ADMIN = {
   email: 'admin@example.com',
   password: 'Admin-Only-Passw0rd-9',
 };
-
-/** The texts of the contract examples for the two 409 cases of `submitAnswer`. */
-const ALREADY_ANSWERED = 'This scenario has already been answered';
-const SESSION_COMPLETED = 'This session has already been completed';
 
 /** The properties of `AnswerFeedback` in `api/openapi.yaml`. */
 const FEEDBACK_FIELDS = [
@@ -469,7 +469,7 @@ describe.skipIf(!TEST_DATABASE_URL)('Submitting a verdict on the test database (
       const response = await answer(annaToken, session.id, { scenarioId, verdict: 'phishing' });
 
       expectProblem(response, 409, 'Conflict');
-      expect((response.body as { detail: string }).detail).toBe(ALREADY_ANSWERED);
+      expect((response.body as { detail: string }).detail).toBe(ALREADY_ANSWERED_DETAIL);
       expect(await storedAnswers(session.id)).toEqual(before);
     });
 
@@ -534,7 +534,7 @@ describe.skipIf(!TEST_DATABASE_URL)('Submitting a verdict on the test database (
       const refused = responses.find((response) => response.status === 409) as request.Response;
       const accepted = responses.find((response) => response.status === 200) as request.Response;
       expectProblem(refused, 409, 'Conflict');
-      expect((refused.body as { detail: string }).detail).toBe(ALREADY_ANSWERED);
+      expect((refused.body as { detail: string }).detail).toBe(ALREADY_ANSWERED_DETAIL);
       // The stored answer is the one that got the feedback.
       const answers = await storedAnswers(session.id);
       expect(answers).toHaveLength(1);
@@ -726,7 +726,7 @@ describe.skipIf(!TEST_DATABASE_URL)('Submitting a verdict on the test database (
 
       expectProblem(response, 409, 'Conflict');
       // The reason is the state of the session, not the earlier answer.
-      expect((response.body as { detail: string }).detail).toBe(SESSION_COMPLETED);
+      expect((response.body as { detail: string }).detail).toBe(SESSION_COMPLETED_DETAIL);
       expect(await storedAnswers(session.id)).toEqual(before);
       expect(await storedSession(session.id)).toEqual(result);
     });
@@ -741,7 +741,7 @@ describe.skipIf(!TEST_DATABASE_URL)('Submitting a verdict on the test database (
       });
 
       expectProblem(response, 409, 'Conflict');
-      expect((response.body as { detail: string }).detail).toBe(SESSION_COMPLETED);
+      expect((response.body as { detail: string }).detail).toBe(SESSION_COMPLETED_DETAIL);
       expect(await storedAnswers(session.id)).toEqual(before);
     });
 

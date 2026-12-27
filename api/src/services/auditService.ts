@@ -47,7 +47,9 @@ function normalise(field: AuditedField, value: unknown): string {
       return JSON.stringify(Array.isArray(value) ? value.map(linkKey) : []);
     case 'indicators':
       // A set of codes (`uniqueItems` in the contract): the order carries no meaning.
-      return JSON.stringify(Array.isArray(value) ? value.map(String).sort() : []);
+      return JSON.stringify(
+        Array.isArray(value) ? value.map(String).sort((a, b) => a.localeCompare(b)) : [],
+      );
     default:
       return JSON.stringify(value);
   }

@@ -1,4 +1,4 @@
-import { fireEvent, screen, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { App } from './App';
 import { adminScenarioEditPath, ROUTES } from './routes';
@@ -76,7 +76,7 @@ describe('App', () => {
         level: 1,
         name: 'We could not find that page',
       });
-      expect(title).toHaveFocus();
+      await waitFor(() => expect(title).toHaveFocus());
       expect(screen.getByRole('navigation', { name: 'Main' })).toBeInTheDocument();
     });
 

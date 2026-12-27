@@ -242,6 +242,17 @@ describe('request validation against api/openapi.yaml', () => {
     expect(response.body).toMatchObject({ title: 'Not Found', status: 404 });
   });
 
+  it('answers 404 problem+json for a path outside the API prefix', async () => {
+    for (const path of ['/api/other', '/api/', '/']) {
+      const response = await request(app()).get(path);
+
+      expect(response.status, path).toBe(404);
+      expect(response.headers['content-type'], path).toMatch(/application\/problem\+json/);
+      expect(response.body, path).toMatchObject({ title: 'Not Found', status: 404 });
+      expect(response.text, path).not.toContain('Cannot GET');
+    }
+  });
+
   it('answers 404 problem+json for a method the contract does not have', async () => {
     const response = await request(app()).delete('/api/v1/auth/register');
 
@@ -299,7 +310,13 @@ describe('security middleware', () => {
       .get('/api/v1/health')
       .set('Origin', 'https://evil.example.org');
 
-    expect(response.headers['access-control-allow-origin']).toBe('https://web.example.test');
+    expect(response.headers['access-control-allow-origin']).toBeUndefined();
+
+    const own = await request(app({ corsOrigin: 'https://web.example.test' }))
+      .get('/api/v1/health')
+      .set('Origin', 'https://web.example.test');
+
+    expect(own.headers['access-control-allow-origin']).toBe('https://web.example.test');
   });
 
   it('answers a CORS preflight without reaching a controller', async () => {

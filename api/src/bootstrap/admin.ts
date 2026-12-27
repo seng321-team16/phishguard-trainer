@@ -1,4 +1,5 @@
 import { PrismaClient } from '@prisma/client';
+import { PLACEHOLDER_PREFIX } from '../config.js';
 import type { Logger } from '../logger.js';
 import {
   createUserRepository,
@@ -33,7 +34,7 @@ export const ADMIN_PASSWORD_VARIABLE = 'ADMIN_BOOTSTRAP_PASSWORD';
  * still starts with it was copied, not chosen, and is refused. This is a
  * marker for "not set yet", not a default password: nothing can log in with it.
  */
-export const PLACEHOLDER_PASSWORD_PREFIX = 'change-me';
+const PLACEHOLDER_PASSWORD_PREFIX = PLACEHOLDER_PREFIX;
 
 /** Same limits as `RegisterRequest` in api/openapi.yaml, so the admin can log in like anyone else. */
 const USERNAME_PATTERN = /^[A-Za-z0-9_.-]{3,32}$/;
@@ -45,7 +46,7 @@ const PASSWORD_MAX_LENGTH = 128;
  * no email for the admin and the application never sends mail. The account
  * gets a fixed address in the reserved `.test` domain, built from the username.
  */
-export const ADMIN_EMAIL_DOMAIN = 'phishguard.test';
+const ADMIN_EMAIL_DOMAIN = 'phishguard.test';
 
 export function adminEmailFor(username: string): string {
   return `${username.toLowerCase()}@${ADMIN_EMAIL_DOMAIN}`;
@@ -87,7 +88,7 @@ export interface AdminBootstrapOptions {
  * The store on the real database, with its own short-lived connection that is
  * closed before the server starts to listen.
  */
-export function connectAdminBootstrapStore(): AdminBootstrapStore {
+function connectAdminBootstrapStore(): AdminBootstrapStore {
   const prisma = new PrismaClient();
   return {
     users: createUserRepository(prisma),

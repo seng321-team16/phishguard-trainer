@@ -35,9 +35,18 @@ export function createApp(options: AppOptions = {}): Express {
   // for everyone (C4, AR-6). Never `true`: that would trust a forged header.
   app.set('trust proxy', 1);
   app.use(helmet());
+  // No answer of the API may be kept by a browser or a proxy: the answers carry
+  // personal data (profile, score history) and the answer keys of the scenarios.
+  app.use((_req, res, next) => {
+    res.set('Cache-Control', 'no-store');
+    next();
+  });
   app.use(
     cors({
-      origin: options.corsOrigin ?? config.CORS_ORIGIN,
+      // A list, not a plain string: the allow header is then sent only to a request
+      // whose Origin is on the list. Any other origin gets no allow header at all
+      // (ASVS V14.5.3), instead of a header that names the web origin.
+      origin: [options.corsOrigin ?? config.CORS_ORIGIN],
       methods: ['GET', 'POST', 'PUT', 'DELETE'],
       allowedHeaders: ['Content-Type', 'Authorization'],
     }),
@@ -54,8 +63,9 @@ export function createApp(options: AppOptions = {}): Express {
 
   app.use(API_PREFIX, options.router ?? v1Router);
 
-  // Unknown routes under the API prefix answer with a 404 problem.
-  app.use(API_PREFIX, notFoundHandler);
+  // Every path without a route answers with a 404 problem, also outside the API
+  // prefix (`/api/other`): Express must never send its own HTML page (NFR-23).
+  app.use(notFoundHandler);
 
   // Contract violations become 400 problems with errors[] (field, message).
   app.use(contractErrorHandler);

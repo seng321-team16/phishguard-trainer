@@ -1,4 +1,4 @@
-import { fireEvent, screen, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../../App';
 import { adminScenarioEditPath, ROUTES } from '../../routes';
@@ -124,7 +124,7 @@ describe('ScenarioFormPage (SCR-09)', () => {
       await formIsOpen('New scenario');
 
       expect(container.querySelector('[data-screen="SCR-09"]')).not.toBeNull();
-      expect(document.title).toBe('New scenario – PhishGuard Trainer');
+      await waitFor(() => expect(document.title).toBe('New scenario – PhishGuard Trainer'));
       for (const part of ['Message', /^Links/, 'Answer key']) {
         expect(screen.getByRole('group', { name: part })).toBeInTheDocument();
       }
@@ -602,7 +602,7 @@ describe('ScenarioFormPage (SCR-09)', () => {
       const { fetchMock } = openEdit();
       await formIsOpen('Edit scenario');
 
-      expect(document.title).toBe('Edit scenario – PhishGuard Trainer');
+      await waitFor(() => expect(document.title).toBe('Edit scenario – PhishGuard Trainer'));
       expect(screen.getByLabelText('Subject')).toHaveValue(STORED.subject);
       expect(screen.getByLabelText('Sender name')).toHaveValue(STORED.senderName);
       expect(screen.getByLabelText('Sender address')).toHaveValue(STORED.senderAddress);

@@ -6,6 +6,7 @@ import { ForbiddenState, NotFoundState } from './components/StateBlock';
 import { ToastProvider } from './components/Toast';
 import { ScenarioFormPage } from './features/admin/ScenarioFormPage';
 import { ScenarioListPage } from './features/admin/ScenarioListPage';
+import { StatsPage } from './features/admin/StatsPage';
 import { LoginPage } from './features/auth/LoginPage';
 import { RegisterPage } from './features/auth/RegisterPage';
 import { HomePage } from './features/training/HomePage';
@@ -13,7 +14,6 @@ import { SummaryPage } from './features/training/SummaryPage';
 import { TrainingPage } from './features/training/TrainingPage';
 import { HistoryPage } from './features/history/HistoryPage';
 import { AppLayout } from './layout/AppLayout';
-import { AdminStatsPage } from './pages/placeholders';
 import { ROUTES } from './routes';
 
 /**
@@ -51,7 +51,7 @@ export function App() {
             <Route path={ROUTES.adminScenarios} element={<ScenarioListPage />} />
             <Route path={ROUTES.adminScenarioNew} element={<ScenarioFormPage />} />
             <Route path={ROUTES.adminScenarioEdit} element={<ScenarioFormPage />} />
-            <Route path={ROUTES.adminStats} element={<AdminStatsPage />} />
+            <Route path={ROUTES.adminStats} element={<StatsPage />} />
           </Route>
         </Route>
 

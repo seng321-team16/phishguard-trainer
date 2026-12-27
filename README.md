@@ -21,22 +21,27 @@ A web-based phishing-awareness **simulator**. Learners judge fictional emails, r
 | `api/` | Backend service and the OpenAPI contract (`api/openapi.yaml`) |
 | `web/` | Web client |
 | `packages/contract/` | TypeScript types generated from the OpenAPI contract |
+| `e2e/` | End-to-end tests (Playwright) |
 | `deploy/` | Deployment configuration (nginx); the Compose file is `docker-compose.yml` in the repository root |
-| `docs/` | Project documentation (Sprint 1 deliverables in `docs/sprint-1/`) |
+| `docs/` | Project documentation, one folder per sprint plus `adr/`, `qa/`, `process/` and `product/` |
 | `.github/` | Issue and pull request templates, CODEOWNERS, automation |
 
 ## Documentation
 
-- [Project proposal](docs/sprint-1/01-Project-Proposal.md)
-- [System vision and boundary](docs/sprint-1/02-System-Vision-and-Boundary.md)
-- [OpenAPI contract](api/openapi.yaml)
-- [Team roles and RACI](docs/sprint-1/04-Team-Roles-and-RACI.md)
-- [Repository workflow and Git-Flow](docs/sprint-1/05-Repository-Workflow-and-Git-Flow.md)
-- [Initial product backlog](docs/sprint-1/06-Initial-Product-Backlog.md)
+| Area | Documents |
+|---|---|
+| Sprint 1 | [Proposal](docs/sprint-1/01-Project-Proposal.md), [vision and boundary](docs/sprint-1/02-System-Vision-and-Boundary.md), [roles and RACI](docs/sprint-1/04-Team-Roles-and-RACI.md), [workflow and Git-Flow](docs/sprint-1/05-Repository-Workflow-and-Git-Flow.md), [initial backlog](docs/sprint-1/06-Initial-Product-Backlog.md) |
+| Sprint 2 | [Submission](docs/sprint-2/00-Sprint-2-Submission.md), [SRS](docs/sprint-2/01-Software-Requirements-Specification.md), [NFR](docs/sprint-2/02-Non-Functional-Requirements-and-Quality-Measures.md), [refined backlog](docs/sprint-2/03-Refined-Product-Backlog.md), [UI/UX](docs/sprint-2/04-UI-UX-Prototypes.md), [user flows](docs/sprint-2/05-User-Flows.md), [C4](docs/sprint-2/06-Architecture-C4.md), [UML](docs/sprint-2/07-UML-Models.md) |
+| Sprint 3 | [Submission](docs/sprint-3/00-Sprint-3-Submission.md), [MVP acceptance walkthrough](docs/sprint-3/MVP-Acceptance-Walkthrough.md), [unit test and coverage report](docs/sprint-3/Unit-Test-and-Coverage-Report.md) |
+| Architecture decisions | [ADR index](docs/adr/README.md) |
+| Quality | [Test plan](docs/qa/Test-Plan.md), [acceptance criteria review](docs/qa/Acceptance-Criteria-Review.md), [OpenAPI error review](docs/qa/OpenAPI-Error-Review.md) |
+| Process | [Decision log](docs/process/decision-log.md), [Sprint 2 retrospective](docs/process/sprint-2-retrospective.md), [Sprint 3 retrospective](docs/process/sprint-3-retrospective.md) |
+| Final | [Final submission](docs/final/00-Final-Submission.md), [Integration and E2E test report](docs/final/Integration-and-E2E-Test-Report.md), [static analysis](docs/final/Static-Analysis.md), [requirements traceability](docs/final/Requirements-Traceability.md), [architecture as built](docs/final/Architecture-As-Built.md), [deployment guide](docs/final/Deployment-Guide.md), [security review](docs/final/Security-Review.md), [usability evaluation](docs/final/Usability-Evaluation.md) |
+| Contract | [OpenAPI](api/openapi.yaml) |
 
 ## Development
 
-The repository is an npm workspaces monorepo: `api` (Express), `web` (React + Vite) and `packages/contract` (TypeScript types generated from `api/openapi.yaml`). Node.js 20 LTS is required (see `.nvmrc`).
+The repository is an npm workspaces monorepo: `api` (Express), `web` (React + Vite), `e2e` (Playwright) and `packages/contract` (TypeScript types generated from `api/openapi.yaml`). The product runs on Node.js 20 LTS (see `.nvmrc`); the web and end-to-end tests need Node.js 22.22 or newer ([ADR-0007](docs/adr/0007-node-versions-for-product-and-test-tooling.md)).
 
 | Step | Command | What it does |
 |---|---|---|
@@ -76,7 +81,7 @@ Configuration comes from environment variables; copy `.env.example` to `.env` wh
 The whole stack (PostgreSQL, API, web) runs with Docker Compose. Only Docker is required (Docker Desktop, or Docker Engine with the Compose plugin).
 
 ```bash
-cp .env.example .env          # then replace the change-me values
+cp .env.example .env          # then replace the change-me values (JWT_SECRET and ADMIN_BOOTSTRAP_PASSWORD; the API refuses to start otherwise)
 docker compose up --build
 ```
 
@@ -85,12 +90,15 @@ Open `http://localhost:8080`. The API is reached through the same origin; `GET h
 | Service | Image | Role |
 |---|---|---|
 | `db` | `postgres:16-alpine` | Database with a named volume (`db-data`); not published to the host |
-| `api` | built from `api/Dockerfile` | Starts when `db` is healthy; runs `npm run start:prod` (migrations, seed, first-admin bootstrap, server) |
+| `migrate` | built from `api/Dockerfile` (target `migrate`) | One-shot job: migrations and seed, then exits |
+| `api` | built from `api/Dockerfile` | Starts when `migrate` has ended without an error; first-admin bootstrap, then the server |
 | `web` | built from `web/Dockerfile` | nginx serving the web client on port 8080 and proxying `/api/` to `api`; starts when `api` is healthy |
 
 - Configuration and secrets come only from `.env` (never committed). `POSTGRES_USER`, `POSTGRES_PASSWORD` and `POSTGRES_DB` must match the values inside `DATABASE_URL`.
 - Stop with `docker compose down`. Add `-v` to delete the database volume as well and start from an empty database next time.
 - Integration tests use a separate, disposable database: `docker compose --profile test up -d db-test` starts PostgreSQL on `localhost:5433` with in-memory (tmpfs) storage; connect with `TEST_DATABASE_URL` from `.env.example`.
+
+- **HTTPS:** the stack speaks plain HTTP and is meant for `http://localhost:8080`. An installation that other machines can reach must be behind a TLS proxy; see the [deployment guide](docs/final/Deployment-Guide.md), section 12.
 
 ### First administrator
 
@@ -115,6 +123,26 @@ What happens at each start:
 | No admin account yet and the password is the example value, the password or username breaks the rules above, or the username already belongs to a learner | The API refuses to start. The log line `API failed to start` names the variable to fix; `docker compose logs api` shows it. |
 
 The account needs an email address in the database, but the application never sends mail: the admin gets the placeholder `<username>@phishguard.test` (lower-cased).
+
+## End-to-end tests
+
+The Playwright tests in `e2e/` drive the running Compose stack in Chromium: registration and login, one training session with its history entry, scenario create, edit and delete by the administrator, and the refusal of a learner on the admin screen and API.
+
+```bash
+npx playwright install chromium   # once
+docker compose up --build -d
+npm run e2e
+```
+
+The administrator test reads `ADMIN_BOOTSTRAP_USERNAME` and `ADMIN_BOOTSTRAP_PASSWORD` from `.env`. They must be the values the account was created with; `docker compose down -v` resets the database. Set `E2E_BASE_URL` to test another address. Each run leaves its test accounts in the database.
+
+The specs cover the main journeys on a laptop and a phone viewport, keyboard-only use, accessibility (axe), the security headers and the login rate limit. Optional runs against the same stack:
+
+| Command | What it does |
+|---|---|
+| `npm run e2e` with `E2E_ALL_BROWSERS=1` | Repeats the learner journey in Firefox (`npx playwright install firefox`) and in Microsoft Edge |
+| `npm run perf` | Response times with 20 simulated learners for two minutes (NFR-03) |
+| `npm run restart-check` | Stored data survives a restart and a stop and start of the stack (NFR-16); stops and starts the containers, keeps the volume |
 
 ## Contributing
 

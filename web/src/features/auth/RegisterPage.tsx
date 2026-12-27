@@ -27,7 +27,7 @@ const USERNAME_MIN = 3;
 const USERNAME_MAX = 32;
 const USERNAME_PATTERN = /^[A-Za-z0-9_.-]+$/;
 const EMAIL_MAX = 254;
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@.]+(?:\.[^\s@.]+)+$/;
 const PASSWORD_MIN = 12;
 const PASSWORD_MAX = 128;
 
@@ -135,7 +135,7 @@ export function RegisterPage() {
     // The user is not logged in automatically: SCR-01 opens with the confirmation.
     showToast(ACCOUNT_CREATED_MESSAGE);
     const state: RegisteredLocationState = { registeredUsername: request.username };
-    navigate(ROUTES.login, { state });
+    void navigate(ROUTES.login, { state });
   }
 
   function handleFailure(error: unknown) {
