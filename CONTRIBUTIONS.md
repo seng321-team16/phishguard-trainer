@@ -310,6 +310,13 @@ Evaluated the responsibilities and RACI assignments of all team members (`docs/s
   - [#62](https://github.com/seng321-team16/phishguard-trainer/issues/62) [T-64] Update the test plan with tooling and NFR verification
 - Commits: [all my commits](https://github.com/seng321-team16/phishguard-trainer/commits?author=ygzgemalmaz)
 
+**Work completed (Final)**
+
+- T-50: Repeated the SonarQube scan and checked S4790 against the UUID v5 implementation in the seed script.
+- T-74: Reproduced the API test results locally with PostgreSQL 16 and checked the integration totals against CI.
+- T-47: Verified the 36 Chromium tests in the Playwright CI log. See the [QA verification note](docs/final/QA-Verification.md).
+- Reviews: [#176](https://github.com/seng321-team16/phishguard-trainer/pull/176) and [#183](https://github.com/seng321-team16/phishguard-trainer/pull/183).
+
 **Work completed (Sprint 3)**
 - Pull requests authored:
   - [#153](https://github.com/seng321-team16/phishguard-trainer/pull/153) docs(qa): add Sprint 3 unit-test and coverage report [T-70]
