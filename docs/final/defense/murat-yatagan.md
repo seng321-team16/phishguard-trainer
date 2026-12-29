@@ -31,11 +31,11 @@ I was not the lead architect or the primary implementer of the application. In p
 
 | Area | What I contributed | Evidence |
 |---|---|---|
-| Product vision and scope | Defined the simulator-only purpose, intended learner, product boundaries and safe-content constraints. | Sprint 1 vision and scope documents; [CONTRIBUTIONS.md](../../CONTRIBUTIONS.md) |
-| Backlog ownership | Reviewed and prioritised the 25 user stories, preserving the Must / Should / Could scope and the MVP focus. | [Refined Product Backlog](../sprint-2/03-Refined-Product-Backlog.md); [PR #71](https://github.com/seng321-team16/phishguard-trainer/pull/71) |
-| Product decisions | Owned D-01–D-19, resolving all 19 open SRS questions (OI-01–OI-19) so implementation and tests used explicit rules. | [Decision Log](../process/decision-log.md); [PR #157](https://github.com/seng321-team16/phishguard-trainer/pull/157) reviewed and approved |
+| Product vision and scope | Defined the simulator-only purpose, intended learner, product boundaries and safe-content constraints. | Sprint 1 vision and scope documents; [CONTRIBUTIONS.md](../../../CONTRIBUTIONS.md) |
+| Backlog ownership | Reviewed and prioritised the 25 user stories, preserving the Must / Should / Could scope and the MVP focus. | [Refined Product Backlog](../../sprint-2/03-Refined-Product-Backlog.md); [PR #71](https://github.com/seng321-team16/phishguard-trainer/pull/71) |
+| Product decisions | Owned D-01–D-19, resolving all 19 open SRS questions (OI-01–OI-19) so implementation and tests used explicit rules. | [Decision Log](../../process/decision-log.md); [PR #157](https://github.com/seng321-team16/phishguard-trainer/pull/157) reviewed and approved |
 | Scenario library | Prepared and validated the scenario content and its product rules: 30 scenarios, 18 phishing and 12 legitimate, balanced across difficulty, invented organisations and reserved domains. | [US-06](https://github.com/seng321-team16/phishguard-trainer/issues/8); [PR #158](https://github.com/seng321-team16/phishguard-trainer/pull/158) reviewed and approved |
-| Indicator vocabulary | Defined the nine red-flag indicators with learner-facing names, descriptions and examples so the same terms could be used consistently. | [Indicator Vocabulary](../product/indicator-vocabulary.md); [US-07](https://github.com/seng321-team16/phishguard-trainer/issues/9) |
+| Indicator vocabulary | Defined the nine red-flag indicators with learner-facing names, descriptions and examples so the same terms could be used consistently. | [Indicator Vocabulary](../../product/indicator-vocabulary.md); [US-07](https://github.com/seng321-team16/phishguard-trainer/issues/9) |
 | Administrator statistics | Owned US-16 and D-11: which aggregate measures the admin sees, how they are calculated and how hardest scenarios are ranked. | [US-16](https://github.com/seng321-team16/phishguard-trainer/issues/18); [PR #191](https://github.com/seng321-team16/phishguard-trainer/pull/191) implemented by Ali Kaan Demiralp |
 | Sprint 2 review | Reviewed and approved PRs #67, #74 and #78. | [PR #67](https://github.com/seng321-team16/phishguard-trainer/pull/67), [PR #74](https://github.com/seng321-team16/phishguard-trainer/pull/74), [PR #78](https://github.com/seng321-team16/phishguard-trainer/pull/78) |
 
@@ -222,13 +222,13 @@ Use this corrected version, which distinguishes product ownership from implement
 
 - [Defence Outline – T-83](Defense-Outline.md)
 - [Demo Script – T-83](Demo-Script.md)
-- [Refined Product Backlog](../sprint-2/03-Refined-Product-Backlog.md)
-- [Decision Log](../process/decision-log.md)
-- [Indicator Vocabulary](../product/indicator-vocabulary.md)
+- [Refined Product Backlog](../../sprint-2/03-Refined-Product-Backlog.md)
+- [Decision Log](../../process/decision-log.md)
+- [Indicator Vocabulary](../../product/indicator-vocabulary.md)
 - [US-06 – Seed scenario library](https://github.com/seng321-team16/phishguard-trainer/issues/8)
 - [US-07 – Indicator vocabulary](https://github.com/seng321-team16/phishguard-trainer/issues/9)
 - [US-16 – Admin statistics](https://github.com/seng321-team16/phishguard-trainer/issues/18)
 - [PR #157 – Decision log](https://github.com/seng321-team16/phishguard-trainer/pull/157)
 - [PR #158 – Seed scenarios and idempotent seed script](https://github.com/seng321-team16/phishguard-trainer/pull/158)
 - [PR #191 – Admin statistics implementation](https://github.com/seng321-team16/phishguard-trainer/pull/191)
-- [CONTRIBUTIONS.md](../../CONTRIBUTIONS.md)
+- [CONTRIBUTIONS.md](../../../CONTRIBUTIONS.md)
